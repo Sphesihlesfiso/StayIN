@@ -2,29 +2,51 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import { deleteUser, getUser } from "../services/user.service";
 import { updateUser } from "../services/user.service";
-import { successResponse, validationError } from "../utils/apiResponce";
-
+import { successResponse, validationError, errorResponse } from '../utils/apiResponce';
 import { updateUserSchema } from "@shared/schema/user.schema";
+import { json } from "zod";
+
 export const deleteUserAccount = asyncHandler(
   async (req: Request, res: Response) => {
+
     const id = Number(req.params.id);
-    await deleteUser(id);
-    res.status(204).send();
+    try {
+      await deleteUser(id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json(errorResponse("Failed to delete user account."));
+    }
+   
   },
 );
+
 export const updateUserInfo = asyncHandler(
+
   async (req: Request, res: Response) => {
-    const parsed = updateUserSchema.safeParse(req.body);
-    const id = Number(req.params.id);
-    if (!parsed.success) {
-      return res.status(400).json(validationError(parsed.error.issues));
+    try {
+   
+        const parsed = updateUserSchema.safeParse(req.body);
+        const id = Number(req.params.id);
+        if (!parsed.success) {
+          return res.status(400).json(validationError(parsed.error.issues));
+        }   
+
+        const updatedUser =await updateUser(id, parsed.data);
+        
+        res.status(200).json(successResponse(updatedUser, "Updated user info."));
+    } catch (error) {
+      res.status(400),json(errorResponse("Failed to updated user details."))
     }
-    await updateUser(id, parsed.data);
-    res.status(200).json(successResponse(parsed, "Updated user info."));
+    
   },
 );
 export const getUserInfo = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
-  const user = await getUser(id);
-  res.status(200).json(successResponse(user, "User details."));
+  try {
+    const id = Number(req.params.id);
+    const user = await getUser(id);
+    res.status(200).json(successResponse(user, "User details."));
+  } catch (error) {
+    res.status(400).json(errorResponse("User details."));
+  }
+ 
 });
