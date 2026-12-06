@@ -5,7 +5,7 @@ console.log("parsed keys:", result.parsed ? Object.keys(result.parsed) : result.
 console.log("has account id:", !!process.env.CLOUDFLARE_ACCOUNT_ID, "has token:", !!process.env.CLOUDFLARE_API_TOKEN)
 import express from "express";
 import cors from "cors";
-import homeRoutes from "./routes/home.routes";
+
 import propertyRoutes from "./routes/property.routes";
 // import commentsRoutes from "./routes/comment.routes";
 import authRoutes from "./routes/auth.routes";

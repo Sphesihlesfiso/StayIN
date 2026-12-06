@@ -5,15 +5,14 @@ import { Request, Response } from "express";
 import { errorResponse, successResponse, validationError } from '../utils/apiResponce';
 
 import { loginUserSchema } from '@shared/schema/auth.schema';
-import { createUserSchema } from '../../../shared/schema/auth.schema';
+import { signUpUserSchema} from '@shared/schema/auth.schema';
 import { generateWebTokens } from "../utils/generateTokens";
 import { generateJsontoken } from "../utils/generateToken";
-
 
 export const registerUser = asyncHandler(
   async (req: Request, res: Response) => {
     try {
-        const parsed = createUserSchema.safeParse(req.body);
+        const parsed = signUpUserSchema.safeParse(req.body);
         if (!parsed.success) {
             return res.status(400).json(validationError(parsed.error.issues));
         }

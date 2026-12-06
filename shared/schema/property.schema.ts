@@ -1,23 +1,80 @@
-// schemas/property.schema.ts
-import { z } from "zod";
+import {z} from "zod"
+export const PROPERTY_TYPES = [
+  "Single_room",
+  "Sharing_room",
+  "Student_accommodation",
+  "Guesthouse",
+  "Flat",
+  "Apartment",
+  "House",
+  "Cottage",
+] as const;
 
-export const createPropertySchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  address: z.string().min(1, "Address is required"),
-  rent: z.number().positive("Rent must be a positive number"),
-  deposit: z.number().positive().optional(),
-  nsfasAccredited: z.boolean().default(false),
-  gas: z.number().int().optional(),
-  water: z.number().int().optional(),
-  electricity: z.number().int().optional(),
-  about: z.string().min(1, "About is required"),
-  rules: z.string().min(1, "Rules are required"),
-  landlordId: z.number().int().positive(),
-  genderRestriction: z.enum(["MALE_ONLY", "FEMALE_ONLY", "MIXED"]),
-  propertyType: z.enum(["SINGLE", "SHARING"]),
-  suburb: z.string().min(1, "Suburb is required"),
-  town: z.string().min(1, "Town is required"),
-});
+export const GENDER_TYPES = [
+  "Male",
+  "Female",
+  "Mixed",
+  "Non_binary",
+] as const;
+
+export const propertyTypeSchema = z.preprocess(
+  (val) => (val === "" ? undefined : val),
+  z.enum(PROPERTY_TYPES, {
+    error: "Select a property type",
+  })
+);
+
+export const genderPreferenceSchema = z.preprocess(
+  (val) => (val === "" ? undefined : val),
+  z.enum(GENDER_TYPES, {
+    error: "Select a preferred gender",
+  })
+);
+export const createPropertySchema =  z.object({
+  title: z.string().min(5, "Title must contain at least 5 characters"),
+  description: z
+    .string()
+    .min(30, "Description must contain at least 30 characters"),
+
+  propertyType: z.enum([ "Single_room",
+  "Sharing_room",
+  "Student_accommodation",
+  "Guesthouse",
+  "Flat",
+  "Apartment",
+  "House",
+  "Cottage"]),
+
+  province: z.string().min(1, "Select a province"),
+  town: z.string().min(1, "Enter a town"),
+  suburb: z.string().min(1, "Enter a suburb"),
+  address: z.string().min(1, "Enter the property address"),
+
+  bedrooms: z.coerce.number().min(1, "At least 1 bedroom is required"),
+  bathrooms: z.coerce.number().min(1, "At least 1 bathroom is required"),
+  availableRooms: z.coerce
+    .number()
+    .min(1, "At least 1 available room is required"),
+
+  monthlyRent: z.coerce.number().positive("Enter a valid rental amount"),
+  deposit: z.coerce.number().min(0, "Deposit cannot be negative"),
+
+  utilitiesIncluded: z.boolean(),
+
+  // genderPreference: z.string().min(1, "Select a preference"),
+  studentFriendly: z.boolean(),
+  nsfasAccredited: z.boolean(),
+
+  amenities: z.array(z.string()),
+  rules: z.array(z.string()),
+
+  parking: z.boolean(),
+  furnished: z.boolean(),
+
+  availableFrom: z.string().min(1, "Select an availability date"),
+  genderPreferences :z.enum(["Male","Female","Mixed","Non_binary"]),
+ 
+})
 
 export const updatePropertySchema = createPropertySchema.partial();
 

@@ -6,8 +6,8 @@ import MainLayout from "@/components/layout/main-layout"
 import Property from "./pages/Property"
 import EditProperty from "./pages/Edit"
 import Upload from "./pages/Upload"
-import LoginPage from "./pages/Sign-in"
-import SignupPage from "./pages/Sign-up"
+// import LoginPage from "./pages/Sign-in"
+// import SignupPage from "./pages/Sign-up"
 import ManangeProperty from "./pages/Manange"
 
 export function App() {
@@ -16,8 +16,8 @@ export function App() {
       <Toaster />
       <BrowserRouter>
         <Routes>
-          <Route path="/sign-in" element={<LoginPage />} />
-          <Route path="/sign-up" element={<SignupPage />} />
+          {/* <Route path="/sign-in" element={<LoginPage />} />
+          <Route path="/sign-up" element={<SignupPage />} /> */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/properties/:id" element={<Property />} />

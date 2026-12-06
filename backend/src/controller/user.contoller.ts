@@ -1,14 +1,14 @@
 import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
-import { deleteUser, getUser } from "../services/user.service";
+import { deleteUser, forgotPassword, getUser } from "../services/user.service";
 import { updateUser } from "../services/user.service";
 import { successResponse, validationError, errorResponse } from '../utils/apiResponce';
 import { updateUserSchema } from "@shared/schema/user.schema";
 import { json } from "zod";
 
+
 export const deleteUserAccount = asyncHandler(
   async (req: Request, res: Response) => {
-
     const id = Number(req.params.id);
     try {
       await deleteUser(id);
@@ -50,3 +50,26 @@ export const getUserInfo = asyncHandler(async (req: Request, res: Response) => {
   }
  
 });
+export const resertPassword = asyncHandler(async(req:Request,res:Response)=>{
+
+  try {
+    const {email,newPassword}=req.body
+
+    const user=await forgotPassword(email,newPassword)
+
+  } catch (error) {
+    
+  }
+})
+export const changePassword = asyncHandler(async(req:Request,res:Response)=>{
+
+  try {
+    const {email,newPassword}=req.body
+
+    const user=await forgotPassword(email,newPassword)
+    
+  } catch (error) {
+    
+  }
+})
+

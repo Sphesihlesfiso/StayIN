@@ -1,12 +1,10 @@
 import prisma from "../config/db";
-import { Prisma } from "@prisma/client";
+
 import * as bcrypt from "bcrypt-ts";
-import { error } from "console";
-import { generateWebTokens } from "../utils/generateTokens";
-import { handlePrismaError } from "../utils/handlePrismaError";
+
 
 import { CreateUserInput, LoginUserInput } from "@shared/schema/auth.schema";
-import { createUserSchema } from '../../../shared/schema/auth.schema';
+
 
 //TODO :Proper input validation and error handling and redirection.
 //TODO :Proper authorisation and o-auth.

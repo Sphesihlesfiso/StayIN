@@ -1,10 +1,9 @@
 import {z} from "zod"
 
 
-// strict — everything required for registration
-export const createUserSchema = z.object({
-  username: z.string().min(4, "Username must be at least 4 characters"),
-  email: z.email("Invalid email address"),
+export const signUpUserSchema = z.object({
+  username: z.string().min(4, "Username must be at least 4 characters."),
+  email: z.email("Invalid email address."),
   password: z.string().min(8, "Password must be at least 8 characters"),
   role: z.enum(["LANDLORD", "TENANT"]).default("TENANT"),
 });
@@ -26,15 +25,10 @@ export const forgotPasswordSchema = z.object({
 export const resetPasswordSchema = z
   .object({
     password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string(),
+   
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
 
-export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type CreateUserInput = z.infer<typeof signUpUserSchema>;
 export type LoginUserInput = z.infer<typeof loginUserSchema>;
 
-export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
