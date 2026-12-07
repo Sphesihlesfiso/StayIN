@@ -10,16 +10,21 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { BsWhatsapp } from "react-icons/bs"
-import { items, nearbyPlaces } from "../assets/json-files"
+import { nearbyPlaces } from "../assets/json-files"
 import { useState, useEffect } from "react"
-import { createPropertySchema } from "../../../shared/schema/property.schema"
+import {
+  createPropertySchema,
+  propertyImageSchema,
+} from "../../../shared/schema/property.schema"
 import type { z } from "zod"
 import { api } from "@/lib/axios_instance"
 import { useParams } from "react-router"
 type propertyInput = z.infer<typeof createPropertySchema>
+type imageInput = z.infer<typeof propertyImageSchema>
 export default function Property() {
   const [loading, setLoading] = useState(false)
   const [property, setProperty] = useState<propertyInput>(null)
+  const [images, setImages] = useState<imageInput[]>([])
   const { id } = useParams()
 
   useEffect(() => {
@@ -28,6 +33,8 @@ export default function Property() {
         setLoading(true)
         const res = await api.get(`properties/${id}`)
         setProperty(res.data.data)
+        setImages(res.data.data?.images)
+        console.log(`This is the data res`, res)
       } catch (error) {
         console.error("Failed to fetch property ", error)
       } finally {
@@ -62,7 +69,7 @@ export default function Property() {
             <section>
               <div className="h-[280px] overflow-hidden rounded-xl sm:h-[400px] lg:h-[500px]">
                 <MorphSlider
-                  items={items}
+                  items={images}
                   transition="melt"
                   intensity={0.55}
                   aberration={0.35}

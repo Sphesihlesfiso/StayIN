@@ -115,7 +115,12 @@ export const updateProperty = async (
   userId: number,
   data: UpdatePropertyInput,
   newFiles: Express.Multer.File[],
-  removedImages: string[]
+  removedImages: string[],
+  imageCaptions: string[],
+  updatedImageCaptions: {
+    publicId: string;
+    caption: string;
+  }[]
 ) => {
   // 1. Find property and check ownership
   const property = await prisma.property.findUnique({
@@ -145,24 +150,52 @@ export const updateProperty = async (
   if (invalidImages.length > 0) {
     throw new AppError("One or more images do not belong to this property", 400);
   }
+const invalidCaptionImages = updatedImageCaptions.filter(
+  (image) =>
+    !existingPublicIds.includes(image.publicId) ||
+    removedImages.includes(image.publicId)
+);
 
+if (invalidCaptionImages.length > 0) {
+  throw new AppError(
+    "One or more images do not belong to this property or have been removed",
+    400
+  );
+}
   // 3. Upload new images
   const uploadedImages = await Promise.all(
-    newFiles.map(async (file) => {
+    newFiles.map(async (file,index) => {
       const result = await uploadImage(file.buffer);
 
       return {
         url: result.secure_url,
         publicId: result.public_id,
+        caption: imageCaptions[index],
       };
     })
   );
 
   // 4. Update property and image records
-  try {
-    const { availableFrom, ...rest } = data;
+   // 4. Update existing image captions and property records
+try {
+  const { availableFrom, ...rest } = data;
 
-    const updatedProperty = await prisma.property.update({
+  const updatedProperty = await prisma.$transaction(async (tx) => {
+
+    // Update captions of existing images
+    for (const image of updatedImageCaptions) {
+      await tx.image.update({
+        where: {
+          publicId: image.publicId,
+        },
+        data: {
+          caption: image.caption,
+        },
+      });
+    }
+
+    // Update property, create new images and remove selected images
+    return await tx.property.update({
       where: { id },
       data: {
         ...rest,
@@ -182,23 +215,25 @@ export const updateProperty = async (
         images: true,
       },
     });
+  });
 
-    // 5. Delete removed images from Cloudinary
-    await Promise.allSettled(
-      removedImages.map((publicId) =>
-        cloudinary.uploader.destroy(publicId)
-      )
-    );
+  // 5. Delete removed images from Cloudinary
+  await Promise.allSettled(
+    removedImages.map((publicId) =>
+      cloudinary.uploader.destroy(publicId)
+    )
+  );
 
-    return updatedProperty;
-  } catch (error) {
-    // If the database update fails, clean up newly uploaded assets
-    await Promise.allSettled(
-      uploadedImages.map((image) =>
-        cloudinary.uploader.destroy(image.publicId)
-      )
-    );
+  return updatedProperty;
 
-    throw handlePrismaError(error);
-  }
+} catch (error) {
+  // Clean up newly uploaded Cloudinary assets if database update fails
+  await Promise.allSettled(
+    uploadedImages.map((image) =>
+      cloudinary.uploader.destroy(image.publicId)
+    )
+  );
+
+  throw handlePrismaError(error);
+}
 };

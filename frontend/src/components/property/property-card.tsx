@@ -1,6 +1,4 @@
-import { z } from "zod"
 import { Badge } from "@/components/ui/badge"
-import { createPropertySchema } from "../../../../shared/schema/property.schema"
 
 import {
   Card,
@@ -10,15 +8,14 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useNavigate } from "react-router"
-
-type PropertyInput = z.infer<typeof createPropertySchema>
-
+import { type Property } from "../../../../shared/schema/property.schema"
 interface CardImageProps {
-  input: PropertyInput
+  input: Property
 }
 
 export function CardImage({ input }: CardImageProps) {
   const navigate = useNavigate()
+  const mainImage = input.images[0]
   return (
     <Card
       className="relative cursor-pointer overflow-hidden pt-0"
@@ -26,8 +23,8 @@ export function CardImage({ input }: CardImageProps) {
     >
       <div className="relative aspect-video w-full">
         <img
-          src={input.images[0].url}
-          alt={input.title}
+          src={mainImage?.url ?? "/placeholder-property.jpg"}
+          alt={mainImage?.caption ?? input.title}
           className="h-full w-full object-cover brightness-75"
         />
       </div>

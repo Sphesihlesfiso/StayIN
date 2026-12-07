@@ -1,35 +1,44 @@
 "use client"
 
 import PropertyForm from "@/components/property/property-form"
-import { type PropertyFormValues } from "../types/property/property"
+import {
+  type PropertyFormValues,
+  type PropertyImageUpload,
+} from "../types/property/property"
 import { api } from "../lib/axios_instance"
+import axios from "axios"
 
 export default function Upload() {
   async function handleCreate(
     data: PropertyFormValues,
-    images: File[],
-    removedImages: string[]
+    images: PropertyImageUpload[],
+    _removedImages: string[]
   ) {
-    console.log("Creating property:", data)
-    console.log("Images:", images)
-
     const formData = new FormData()
 
-    // Property information
     formData.append("data", JSON.stringify(data))
 
-    // Property images
+    // Append the actual files
     images.forEach((image) => {
-      formData.append("images", image)
+      formData.append("images", image.file)
     })
+
+    // Append captions in the same order as the files
+    formData.append(
+      "imageCaptions",
+      JSON.stringify(images.map((image) => image.caption))
+    )
 
     try {
       const res = await api.post("/properties", formData)
 
       console.log("Property created:", res.data)
-
       return res.data.data
     } catch (error) {
+      if (axios.isAxiosError(error)) {
+        console.error("Backend response:", error.response?.data)
+      }
+
       console.error("Property creation failed:", error)
       throw error
     }

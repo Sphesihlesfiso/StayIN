@@ -3,13 +3,17 @@
 import { useEffect, useMemo, useState } from "react"
 import { useParams } from "react-router"
 import PropertyForm from "@/components/property/property-form"
-import { type PropertyFormValues } from "../types/property/property"
+import {
+  type PropertyFormValues,
+  type PropertyImageUpload,
+} from "../types/property/property"
 import { api } from "../lib/axios_instance"
 
 interface PropertyImageItem {
   id: number
   url: string
   publicId: string
+  caption: string
 }
 
 export type EditableProperty = Partial<PropertyFormValues> & {
@@ -91,24 +95,41 @@ export default function EditProperty() {
 
   async function handleUpdate(
     data: PropertyFormValues,
-    images: File[],
-    removedImages: string[]
+    images: PropertyImageUpload[],
+    removedImages: string[],
+    updatedImageCaptions: {
+      publicId: string
+      caption: string
+    }[]
   ) {
     const formData = new FormData()
 
     formData.append("data", JSON.stringify(data))
 
     images.forEach((image) => {
-      formData.append("images", image)
+      formData.append("images", image.file)
     })
 
-    const validRemovedImages = removedImages.filter(
-      (publicId): publicId is string =>
-        typeof publicId === "string" && publicId.length > 0
+    formData.append(
+      "imageCaptions",
+      JSON.stringify(images.map((image) => image.caption))
     )
 
-    formData.append("removedImages", JSON.stringify(validRemovedImages))
+    formData.append("removedImages", JSON.stringify(removedImages))
 
+    formData.append(
+      "updatedImageCaptions",
+      JSON.stringify(updatedImageCaptions)
+    )
+    console.log("Updated image captions:", updatedImageCaptions)
+
+    console.log(
+      "FormData contents:",
+      Array.from(formData.entries()).map(([key, value]) => [
+        key,
+        value instanceof File ? value.name : value,
+      ])
+    )
     const res = await api.patch(`/properties/${id}`, formData)
 
     return res.data.data

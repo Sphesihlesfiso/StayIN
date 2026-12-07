@@ -49,12 +49,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { provinces, ruleOptions, amenityOptions } from "../../assets/json-files"
-import { type PropertyFormValues } from "../../types/property/property"
+import {
+  type PropertyFormValues,
+  type PropertyImageUpload,
+} from "../../types/property/property"
 import {
   createPropertySchema,
   PROPERTY_TYPES,
   GENDER_TYPES,
 } from "../../../../shared/schema/property.schema"
+
 // -----------------------------
 // VALIDATION
 // -----------------------------
@@ -66,6 +70,7 @@ interface ExistingPropertyImage {
   id: number
   url: string
   publicId: string
+  caption: string
 }
 interface PropertyFormProps {
   initialData?: Partial<PropertyFormValues>
@@ -73,8 +78,12 @@ interface PropertyFormProps {
   mode: "create" | "edit"
   onSave: (
     data: PropertyFormValues,
-    images: File[],
-    removedImages: string[]
+    images: PropertyImageUpload[],
+    removedImages: string[],
+    updatedImageCaptions: {
+      publicId: string
+      caption: string
+    }[]
   ) => Promise<void>
 }
 
@@ -124,9 +133,12 @@ export default function PropertyForm({
       ...initialData,
     },
   })
-
-  const [images, setImages] = useState<File[]>([])
-  const [imagePreviews, setImagePreviews] = useState<string[]>([])
+  const [existingImageCaptionEdits, setExistingImageCaptionEdits] = useState<
+    Record<string, string>
+  >({})
+  const [newImages, setNewImages] = useState<
+    (PropertyImageUpload & { preview: string })[]
+  >([])
   const [removedImages, setRemovedImages] = useState<string[]>([])
   const previewsRef = useRef<string[]>([])
 
@@ -139,12 +151,6 @@ export default function PropertyForm({
     }
   }, [initialData, form])
 
-  useEffect(() => {
-    return () => {
-      previewsRef.current.forEach((url) => URL.revokeObjectURL(url))
-    }
-  }, [])
-
   // -----------------------------
   // IMAGE HANDLING
   // -----------------------------
@@ -153,7 +159,7 @@ export default function PropertyForm({
     (image) => !removedImages.includes(image.publicId)
   )
 
-  const totalImageCount = activeExistingImages.length + images.length
+  const totalImageCount = activeExistingImages.length + newImages.length
 
   function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files || [])
@@ -163,32 +169,51 @@ export default function PropertyForm({
       .filter((file) => ACCEPTED_IMAGE_TYPES.includes(file.type))
       .slice(0, remaining)
 
-    if (validFiles.length > 0) {
-      const nextPreviews = validFiles.map((file) => URL.createObjectURL(file))
-      setImages((previous) => [...previous, ...validFiles])
-      setImagePreviews((previous) => [...previous, ...nextPreviews])
-    }
+    const newItems = validFiles.map((file) => ({
+      file,
+      caption: "",
+      preview: URL.createObjectURL(file),
+    }))
+
+    setNewImages((prev) => [...prev, ...newItems])
 
     event.target.value = ""
   }
-  useEffect(() => {
-    previewsRef.current = imagePreviews
-  }, [imagePreviews])
-  function removeNewImage(index: number) {
-    const targetPreview = imagePreviews[index]
-    if (targetPreview) {
-      URL.revokeObjectURL(targetPreview)
-    }
 
-    setImages((previous) => previous.filter((_, i) => i !== index))
-    setImagePreviews((previous) => previous.filter((_, i) => i !== index))
+  useEffect(() => {
+    previewsRef.current = newImages.map((image) => image.preview)
+  }, [newImages])
+
+  useEffect(() => {
+    return () => {
+      previewsRef.current.forEach(URL.revokeObjectURL)
+    }
+  }, [])
+  function updateExistingImageCaption(publicId: string, caption: string) {
+    setExistingImageCaptionEdits((prev) => ({
+      ...prev,
+      [publicId]: caption,
+    }))
+  }
+  function removeNewImage(index: number) {
+    setNewImages((prev) => {
+      const image = prev[index]
+
+      if (image) {
+        URL.revokeObjectURL(image.preview)
+      }
+
+      return prev.filter((_, i) => i !== index)
+    })
   }
 
   function handleResetForm() {
-    imagePreviews.forEach((url) => URL.revokeObjectURL(url))
-    setImages([])
-    setImagePreviews([])
+    newImages.forEach((image) => URL.revokeObjectURL(image.preview))
+
+    setNewImages([])
     setRemovedImages([])
+    setExistingImageCaptionEdits({})
+
     form.reset({
       ...defaultFormValues,
       ...initialData,
@@ -198,13 +223,52 @@ export default function PropertyForm({
   // -----------------------------
   // SUBMISSION
   // -----------------------------
+  // -----------------------------
+  // SUBMISSION
+  // -----------------------------
+
+  function updateImageCaption(index: number, caption: string) {
+    setNewImages((prev) =>
+      prev.map((image, i) => (i === index ? { ...image, caption } : image))
+    )
+  }
 
   async function handleSubmit(data: PropertyFormValues) {
-    await onSave(data, images, removedImages)
+    if (newImages.some((image) => !image.caption.trim())) {
+      alert("Please provide a caption for every uploaded image.")
+      return
+    }
+
+    const imagesToSave: PropertyImageUpload[] = newImages.map(
+      ({ file, caption }) => ({
+        file,
+        caption: caption.trim(),
+      })
+    )
+
+    const captionsToUpdate = activeExistingImages
+      .filter((image) => {
+        const editedCaption = existingImageCaptionEdits[image.publicId]
+
+        return (
+          editedCaption !== undefined && editedCaption.trim() !== image.caption
+        )
+      })
+      .map((image) => ({
+        publicId: image.publicId,
+        caption: existingImageCaptionEdits[image.publicId].trim(),
+      }))
+
+    if (captionsToUpdate.some((image) => !image.caption)) {
+      alert("Existing images must have captions.")
+      return
+    }
+
+    await onSave(data, imagesToSave, removedImages, captionsToUpdate)
+
+    console.log("Property form submitted successfully")
   }
-  console.log({
-    isSubmitting: form.formState.isSubmitting,
-  })
+
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-8">
       {/* HEADER */}
@@ -811,64 +875,106 @@ export default function PropertyForm({
             </label>
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              {activeExistingImages.map((image) => (
-                <div
-                  key={image.id}
-                  className="group relative aspect-square overflow-hidden rounded-lg border"
-                >
-                  <img
-                    src={image.url}
-                    alt="Existing property"
-                    className="h-full w-full object-cover"
-                  />
-
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    className="absolute top-2 right-2 h-8 w-8"
-                    onClick={() => {
-                      if (!image.publicId) {
-                        console.error("Image is missing publicId:", image)
-                        return
+              {activeExistingImages.map((image, index) => (
+                <div key={image.id} className="space-y-3 rounded-xl border p-3">
+                  <div className="relative aspect-square overflow-hidden rounded-lg">
+                    <img
+                      src={image.url}
+                      alt={
+                        existingImageCaptionEdits[image.publicId] ??
+                        image.caption ??
+                        "Property image"
                       }
+                      className="h-full w-full object-cover"
+                    />
 
-                      setRemovedImages((prev) => {
-                        if (prev.includes(image.publicId)) return prev
-                        return [...prev, image.publicId]
-                      })
-                    }}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                    {index === 0 && (
+                      <Badge className="absolute top-2 left-2">
+                        Main image
+                      </Badge>
+                    )}
+
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8"
+                      onClick={() => {
+                        setRemovedImages((prev) => {
+                          if (prev.includes(image.publicId)) return prev
+                          return [...prev, image.publicId]
+                        })
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium">Image caption</label>
+
+                    <Input
+                      value={
+                        existingImageCaptionEdits[image.publicId] ??
+                        image.caption
+                      }
+                      onChange={(e) =>
+                        updateExistingImageCaption(
+                          image.publicId,
+                          e.target.value
+                        )
+                      }
+                      placeholder="Enter image caption"
+                    />
+                  </div>
                 </div>
               ))}
-              {imagePreviews.map((preview, index) => (
+              {newImages.map((image, index) => (
                 <div
-                  key={preview}
-                  className="relative aspect-square overflow-hidden rounded-lg border"
+                  key={image.preview}
+                  className="space-y-3 rounded-xl border p-3"
                 >
-                  <img
-                    src={preview}
-                    alt="New property image"
-                    className="h-full w-full object-cover"
-                  />
+                  <div className="relative aspect-square overflow-hidden rounded-lg">
+                    <img
+                      src={image.preview}
+                      alt={image.caption || "Property image"}
+                      className="h-full w-full object-cover"
+                    />
 
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    className="absolute top-2 right-2 h-8 w-8"
-                    onClick={() => removeNewImage(index)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                    {index === 0 && activeExistingImages.length === 0 && (
+                      <Badge className="absolute top-2 left-2">
+                        Main image
+                      </Badge>
+                    )}
+
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8"
+                      onClick={() => removeNewImage(index)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-sm font-medium">Image caption</label>
+
+                    <Input
+                      placeholder="e.g. Main bedroom, Kitchen, Bathroom..."
+                      value={image.caption}
+                      onChange={(event) =>
+                        updateImageCaption(index, event.target.value)
+                      }
+                    />
+                  </div>
                 </div>
               ))}
             </div>
 
             <p className="text-xs text-muted-foreground">
-              {totalImageCount}/{MAX_IMAGES} images selected ({images.length}{" "}
+              {totalImageCount}/{MAX_IMAGES} images selected ({newImages.length}{" "}
               new).
             </p>
           </CardContent>

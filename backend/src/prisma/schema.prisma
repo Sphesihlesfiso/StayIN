@@ -71,10 +71,12 @@ model Property {
   user              User              @relation(fields: [landlordId], references: [id])
 }
 model Image {
-  id         Int      @id @default(autoincrement())
-  url        String
-  publicId   String   @unique
-  createdAt  DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  url       String
+  publicId  String   @unique
+  caption   String?
+  createdAt DateTime @default(now())
+
   propertyId Int
   property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 }

@@ -44,8 +44,7 @@ export const getAllpropertiesByLandlord=asyncHandler(async(req:Request,res:Respo
 
 export const uploadProperty = asyncHandler(
   async (req: Request, res: Response) => {
-
-    // 1. Parse JSON data
+    // 1. Parse property data
     let raw: unknown;
 
     try {
@@ -76,31 +75,56 @@ export const uploadProperty = asyncHandler(
       });
     }
 
-    // 4. Upload images to Cloudinary
+    // 4. Parse image captions
+    let imageCaptions: unknown;
+
+    try {
+      imageCaptions = JSON.parse(req.body?.imageCaptions);
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or missing imageCaptions",
+      });
+    }
+
+    // 5. Validate captions
+    if (
+      !Array.isArray(imageCaptions) ||
+      imageCaptions.length !== files.length ||
+      !imageCaptions.every(
+        (caption) =>
+          typeof caption === "string" && caption.trim().length > 0
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Every uploaded image must have a valid caption",
+      });
+    }
+
+    // 6. Upload images to Cloudinary
     const uploadedImages = await Promise.all(
-  files.map(file => uploadImage(file.buffer))
-);
+      files.map((file) => uploadImage(file.buffer))
+    );
 
-console.log("Uploaded images:", uploadedImages.length);
+    // 7. Combine image URLs, public IDs and captions
+    const imageData = uploadedImages.map((image, index) => ({
+      url: image.secure_url,
+      publicId: image.public_id,
+      caption: imageCaptions[index].trim(),
+    }));
 
-const imageData = uploadedImages.map(image => ({
-  url: image.secure_url,
-  publicId: image.public_id,
-}));
+    // 8. Get authenticated user ID
+    const userId = 4; // Replace with authenticated user ID
 
-console.log("Image data:", imageData);
-
-    // 6. Get authenticated user ID
-    const userId = 4;
-
-    // 7. Save property and associated images
+    // 9. Save property and associated images
     const newProperty = await addProperty(
       parsed.data,
       userId,
       imageData
     );
 
-    // 8. Return response
+    // 10. Return response
     res.status(201).json(
       successResponse(newProperty, "Property created")
     );
@@ -119,7 +143,9 @@ export const deleteProperty = asyncHandler(
 export const updatePropertyById = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
-    console.log(`id`,id)
+
+    console.log("id", id);
+
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({
         success: false,
@@ -127,13 +153,14 @@ export const updatePropertyById = asyncHandler(
       });
     }
 
-    // Parse property data
+    // 1. Parse property data
     let raw: unknown;
 
     try {
       console.log("Request body:", req.body);
-console.log("Data field:", req.body.data);
-console.log("Data type:", typeof req.body.data);
+      console.log("Data field:", req.body.data);
+      console.log("Data type:", typeof req.body.data);
+
       raw = JSON.parse(req.body?.data);
     } catch {
       return res.status(400).json({
@@ -142,9 +169,10 @@ console.log("Data type:", typeof req.body.data);
       });
     }
 
-    // Validate property data
+    // 2. Validate property data
     console.log("Removed images:", req.body.removedImages);
-console.log("Removed images type:", typeof req.body.removedImages);
+    console.log("Removed images type:", typeof req.body.removedImages);
+
     const parsed = updatePropertySchema.safeParse(raw);
 
     if (!parsed.success) {
@@ -153,50 +181,132 @@ console.log("Removed images type:", typeof req.body.removedImages);
       );
     }
 
-    // Get new image files
+    // 3. Get new image files
     const newFiles = (req.files as Express.Multer.File[]) ?? [];
-console.log('new files',newFiles)
-    // Parse removed image public IDs
+
+    console.log("New files:", newFiles);
+
+    // 4. Parse removed image public IDs
     let removedImages: string[];
 
+    try {
+      const parsedRemovedImages = JSON.parse(
+        req.body.removedImages ?? "[]"
+      );
+
+      if (
+        !Array.isArray(parsedRemovedImages) ||
+        !parsedRemovedImages.every(
+          (id) => typeof id === "string" && id.length > 0
+        )
+      ) {
+        throw new Error("Invalid removedImages");
+      }
+
+      removedImages = parsedRemovedImages;
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "'removedImages' must be an array of image public IDs",
+      });
+    }
+
+    // 5. Parse captions for newly uploaded images
+    let imageCaptions: string[];
+
+    try {
+      const parsedCaptions = JSON.parse(
+        req.body.imageCaptions ?? "[]"
+      );
+
+      if (
+        !Array.isArray(parsedCaptions) ||
+        !parsedCaptions.every(
+          (caption) =>
+            typeof caption === "string" &&
+            caption.trim().length > 0
+        )
+      ) {
+        throw new Error("Invalid image captions");
+      }
+
+      imageCaptions = parsedCaptions.map(
+        (caption: string) => caption.trim()
+      );
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "'imageCaptions' must be an array of non-empty captions",
+      });
+    }
+
+    // 6. Ensure captions match uploaded files
+    if (imageCaptions.length !== newFiles.length) {
+      return res.status(400).json({
+        success: false,
+        message: "The number of captions must match the number of uploaded images",
+      });
+    }
+    // 7. Parse captions for existing images
+let updatedImageCaptions: {
+  publicId: string;
+  caption: string;
+}[];
+
 try {
-  const parsedRemovedImages = JSON.parse(
-    req.body.removedImages ?? "[]"
+  const parsedUpdatedCaptions = JSON.parse(
+    req.body.updatedImageCaptions ?? "[]"
   );
 
   if (
-    !Array.isArray(parsedRemovedImages) ||
-    !parsedRemovedImages.every(
-      (id) => typeof id === "string" && id.length > 0
+    !Array.isArray(parsedUpdatedCaptions) ||
+    !parsedUpdatedCaptions.every(
+      (image) =>
+        typeof image.publicId === "string" &&
+        image.publicId.length > 0 &&
+        typeof image.caption === "string" &&
+        image.caption.trim().length > 0
     )
   ) {
-    throw new Error("Invalid removedImages");
+    throw new Error("Invalid updated image captions");
   }
 
-  removedImages = parsedRemovedImages;
+  updatedImageCaptions = parsedUpdatedCaptions.map((image) => ({
+    publicId: image.publicId,
+    caption: image.caption.trim(),
+  }));
 } catch {
   return res.status(400).json({
     success: false,
-    message: "'removedImages' must be an array of image public IDs",
+    message: "'updatedImageCaptions' must contain valid image captions",
   });
 }
 
-    // Get authenticated user ID
+    // 7. Get authenticated user ID
     const userId = 4;
 
+    // 8. Update property
+    
     const updatedProperty = await updateProperty(
-      id,
-      userId,
-      parsed.data,
-      newFiles,
-      removedImages
-    );
-    console.log(
-  "Updated property:",
-  JSON.stringify(updatedProperty, null, 2)
+  id,
+  userId,
+  parsed.data,
+  newFiles,
+  removedImages,
+  imageCaptions,
+  updatedImageCaptions
 );
+
+    console.log(
+      "Updated property:",
+      JSON.stringify(updatedProperty, null, 2)
+    );
+
     return res.status(200).json(
-      successResponse(updatedProperty, "Property updated successfully")
+      successResponse(
+        updatedProperty,
+        "Property updated successfully"
+      )
     );
   }
 );

@@ -79,6 +79,7 @@ export const propertyImageSchema = z.object({
   id: z.number(),
   url: z.string().url(),
   publicId: z.string(),
+  caption: z.string().nullable(),
   createdAt: z.string().optional(),
   propertyId: z.number().optional(),
 });

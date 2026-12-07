@@ -1,73 +1,61 @@
-'use client';
+"use client"
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import type { CSSProperties } from 'react';
-import { Renderer, Triangle, Program, Mesh, Texture } from 'ogl';
-import { gsap } from 'gsap';
+import { useEffect, useRef, useState, useCallback } from "react"
+import type { CSSProperties } from "react"
+import { Renderer, Triangle, Program, Mesh, Texture } from "ogl"
+import { gsap } from "gsap"
 
-export type MorphTransition = 'melt' | 'ripple' | 'shear' | 'swirl';
+export type MorphTransition = "melt" | "ripple" | "shear" | "swirl"
 
 export interface MorphItem {
-  image: string;
-  caption?: string;
+  url: string
+  caption?: string
 }
 
 export interface MorphSliderProps {
-  items?: MorphItem[];
-  startIndex?: number;
-  transition?: MorphTransition;
-  duration?: number;
-  ease?: string;
-  intensity?: number;
-  scale?: number;
-  aberration?: number;
-  drift?: number;
-  autoplay?: boolean;
-  autoplayDelay?: number;
-  loop?: boolean;
-  radius?: number;
-  overlayColor?: string;
-  showCaptions?: boolean;
-  showControls?: boolean;
-  showIndicators?: boolean;
-  className?: string;
-  [key: string]: unknown;
+  items?: MorphItem[]
+  startIndex?: number
+  transition?: MorphTransition
+  duration?: number
+  ease?: string
+  intensity?: number
+  scale?: number
+  aberration?: number
+  drift?: number
+  autoplay?: boolean
+  autoplayDelay?: number
+  loop?: boolean
+  radius?: number
+  overlayColor?: string
+  showCaptions?: boolean
+  showControls?: boolean
+  showIndicators?: boolean
+  className?: string
+  [key: string]: unknown
 }
 
 interface EngineOptions {
-  transition: MorphTransition;
-  duration: number;
-  ease: string;
-  intensity: number;
-  scale: number;
-  aberration: number;
-  drift: number;
-  overlayColor: string;
-  loop: boolean;
+  transition: MorphTransition
+  duration: number
+  ease: string
+  intensity: number
+  scale: number
+  aberration: number
+  drift: number
+  overlayColor: string
+  loop: boolean
 }
 
-type GL = Renderer['gl'];
+type GL = Renderer["gl"]
 
-const TRANSITIONS: Record<MorphTransition, number> = { melt: 0, ripple: 1, shear: 2, swirl: 3 };
+const TRANSITIONS: Record<MorphTransition, number> = {
+  melt: 0,
+  ripple: 1,
+  shear: 2,
+  swirl: 3,
+}
 
-const DEFAULT_ITEMS: MorphItem[] = [
-  {
-    image: 'https://images.unsplash.com/photo-1782977389500-dd7adad33ebe?q=80&w=1600&auto=format&fit=crop',
-    caption: 'One'
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1781499455083-6ccc3beb20cd?q=80&w=1600&auto=format&fit=crop',
-    caption: 'Two'
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1776394254711-4a0d7345269a?q=80&w=1600&auto=format&fit=crop',
-    caption: 'Three'
-  },
-  {
-    image: 'https://images.unsplash.com/photo-1781242629922-6f39cc3671cd?q=80&w=1600&auto=format&fit=crop',
-    caption: 'Four'
-  }
-];
+const DEFAULT_ITEMS: MorphItem[] = []
 
 const vertexShader = `
 attribute vec2 position;
@@ -77,7 +65,7 @@ void main() {
   vUv = uv;
   gl_Position = vec4(position, 0.0, 1.0);
 }
-`;
+`
 
 const fragmentShader = `
 precision highp float;
@@ -230,95 +218,100 @@ void main() {
 
   gl_FragColor = vec4(col, 1.0);
 }
-`;
+`
 
 function makeFallbackTexture(gl: GL): Texture {
-  const size = 4;
-  const data = new Uint8Array(size * size * 4);
+  const size = 4
+  const data = new Uint8Array(size * size * 4)
   for (let i = 0; i < size * size; i++) {
-    data[i * 4] = 24;
-    data[i * 4 + 1] = 24;
-    data[i * 4 + 2] = 28;
-    data[i * 4 + 3] = 255;
+    data[i * 4] = 24
+    data[i * 4 + 1] = 24
+    data[i * 4 + 2] = 28
+    data[i * 4 + 3] = 255
   }
-  return new Texture(gl, { image: data, width: size, height: size, generateMipmaps: false });
+  return new Texture(gl, {
+    image: data,
+    width: size,
+    height: size,
+    generateMipmaps: false,
+  })
 }
 
 function hexToRgb(hex: string): [number, number, number] {
-  let h = (hex || '#000000').replace('#', '');
+  let h = (hex || "#000000").replace("#", "")
   if (h.length === 3) {
     h = h
-      .split('')
-      .map(c => c + c)
-      .join('');
+      .split("")
+      .map((c) => c + c)
+      .join("")
   }
-  const n = parseInt(h, 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  const n = parseInt(h, 16)
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
 interface EngineConfig {
-  items: MorphItem[];
-  startIndex: number;
-  reducedMotion: boolean;
-  getOptions: () => EngineOptions;
-  onIndexChange: (index: number) => void;
-  dprCap: number;
+  items: MorphItem[]
+  startIndex: number
+  reducedMotion: boolean
+  getOptions: () => EngineOptions
+  onIndexChange: (index: number) => void
+  dprCap: number
 }
 
 class MorphEngine {
-  private container: HTMLElement;
-  private items: MorphItem[];
-  private getOptions: () => EngineOptions;
-  private onIndexChange: (index: number) => void;
-  private reducedMotion: boolean;
+  private container: HTMLElement
+  private items: MorphItem[]
+  private getOptions: () => EngineOptions
+  private onIndexChange: (index: number) => void
+  private reducedMotion: boolean
 
-  private current: number;
-  private animating = false;
-  private dragging = false;
-  private dragDir = 0;
-  private shownIndex: number;
-  private tween: gsap.core.Tween | null = null;
+  private current: number
+  private animating = false
+  private dragging = false
+  private dragDir = 0
+  private shownIndex: number
+  private tween: gsap.core.Tween | null = null
 
-  private renderer: Renderer;
-  private gl: GL;
-  private canvas: HTMLCanvasElement;
-  private geometry: Triangle;
-  private program: Program;
-  private mesh: Mesh;
-  private textures: Texture[];
-  private sizes: [number, number][];
-  private resizeObserver: ResizeObserver;
-  private raf = 0;
-  private boundLoop: (t: number) => void;
-  private boundContextLost: (e: Event) => void;
+  private renderer: Renderer
+  private gl: GL
+  private canvas: HTMLCanvasElement
+  private geometry: Triangle
+  private program: Program
+  private mesh: Mesh
+  private textures: Texture[]
+  private sizes: [number, number][]
+  private resizeObserver: ResizeObserver
+  private raf = 0
+  private boundLoop: (t: number) => void
+  private boundContextLost: (e: Event) => void
 
   constructor(container: HTMLElement, config: EngineConfig) {
-    this.container = container;
-    this.items = config.items;
-    this.getOptions = config.getOptions;
-    this.onIndexChange = config.onIndexChange;
-    this.reducedMotion = config.reducedMotion;
-    this.current = config.startIndex;
-    this.shownIndex = config.startIndex;
+    this.container = container
+    this.items = config.items
+    this.getOptions = config.getOptions
+    this.onIndexChange = config.onIndexChange
+    this.reducedMotion = config.reducedMotion
+    this.current = config.startIndex
+    this.shownIndex = config.startIndex
 
     this.renderer = new Renderer({
       alpha: false,
       antialias: true,
-      dpr: Math.min(window.devicePixelRatio || 1, config.dprCap)
-    });
-    this.gl = this.renderer.gl;
-    this.gl.clearColor(0.05, 0.05, 0.06, 1);
+      dpr: Math.min(window.devicePixelRatio || 1, config.dprCap),
+    })
+    this.gl = this.renderer.gl
+    this.gl.clearColor(0.05, 0.05, 0.06, 1)
 
-    this.canvas = this.gl.canvas as HTMLCanvasElement;
-    this.canvas.className = 'block w-full h-full';
-    container.appendChild(this.canvas);
+    this.canvas = this.gl.canvas as HTMLCanvasElement
+    this.canvas.className = "block w-full h-full"
+    container.appendChild(this.canvas)
 
-    this.geometry = new Triangle(this.gl);
+    this.geometry = new Triangle(this.gl)
 
-    this.textures = this.items.map(() => makeFallbackTexture(this.gl));
-    this.sizes = this.items.map(() => [1, 1] as [number, number]);
+    this.textures = this.items.map(() => makeFallbackTexture(this.gl))
+    this.sizes = this.items.map(() => [1, 1] as [number, number])
 
-    const opts = this.getOptions();
+    const opts = this.getOptions()
     this.program = new Program(this.gl, {
       vertex: vertexShader,
       fragment: fragmentShader,
@@ -338,97 +331,109 @@ class MorphEngine {
         uTime: { value: 0 },
         uReduce: { value: this.reducedMotion ? 1 : 0 },
         uPointer: { value: [0.5, 0.5] },
-        uOverlay: { value: hexToRgb(opts.overlayColor) }
-      }
-    });
+        uOverlay: { value: hexToRgb(opts.overlayColor) },
+      },
+    })
 
-    this.mesh = new Mesh(this.gl, { geometry: this.geometry, program: this.program });
+    this.mesh = new Mesh(this.gl, {
+      geometry: this.geometry,
+      program: this.program,
+    })
 
-    this.boundContextLost = this.onContextLost.bind(this);
-    this.canvas.addEventListener('webglcontextlost', this.boundContextLost, false);
+    this.boundContextLost = this.onContextLost.bind(this)
+    this.canvas.addEventListener(
+      "webglcontextlost",
+      this.boundContextLost,
+      false
+    )
 
-    this.resizeObserver = new ResizeObserver(() => this.resize());
-    this.resizeObserver.observe(container);
-    this.resize();
+    this.resizeObserver = new ResizeObserver(() => this.resize())
+    this.resizeObserver.observe(container)
+    this.resize()
 
-    this.loadTextures();
+    this.loadTextures()
 
-    this.boundLoop = this.loop.bind(this);
-    this.raf = requestAnimationFrame(this.boundLoop);
+    this.boundLoop = this.loop.bind(this)
+    this.raf = requestAnimationFrame(this.boundLoop)
   }
 
   private loadTextures(): void {
     this.items.forEach((item, index) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = item.image;
+      const img = new Image()
+      img.crossOrigin = "anonymous"
+      img.src = item.url
       img.onload = () => {
-        const texture = new Texture(this.gl, { generateMipmaps: false });
-        texture.image = img;
-        this.textures[index] = texture;
-        this.sizes[index] = [img.naturalWidth || 1, img.naturalHeight || 1];
+        const texture = new Texture(this.gl, { generateMipmaps: false })
+        texture.image = img
+        this.textures[index] = texture
+        this.sizes[index] = [img.naturalWidth || 1, img.naturalHeight || 1]
         if (index === this.current) {
-          this.program.uniforms.tCurrent.value = texture;
-          this.program.uniforms.uCurrentSize.value = this.sizes[index];
+          this.program.uniforms.tCurrent.value = texture
+          this.program.uniforms.uCurrentSize.value = this.sizes[index]
         }
-      };
-      img.onerror = () => {};
-    });
+      }
+      img.onerror = () => {}
+    })
   }
 
   private resize(): void {
-    const rect = this.container.getBoundingClientRect();
-    const w = Math.max(rect.width, 1);
-    const h = Math.max(rect.height, 1);
-    this.renderer.setSize(w, h);
-    this.program.uniforms.uResolution.value = [this.gl.canvas.width, this.gl.canvas.height];
-    this.renderer.render({ scene: this.mesh });
+    const rect = this.container.getBoundingClientRect()
+    const w = Math.max(rect.width, 1)
+    const h = Math.max(rect.height, 1)
+    this.renderer.setSize(w, h)
+    this.program.uniforms.uResolution.value = [
+      this.gl.canvas.width,
+      this.gl.canvas.height,
+    ]
+    this.renderer.render({ scene: this.mesh })
   }
 
   private syncOptions(): void {
-    const opts = this.getOptions();
-    this.program.uniforms.uMode.value = TRANSITIONS[opts.transition] ?? 0;
-    this.program.uniforms.uIntensity.value = opts.intensity;
-    this.program.uniforms.uScale.value = opts.scale;
-    this.program.uniforms.uAberration.value = opts.aberration;
-    this.program.uniforms.uDrift.value = opts.drift;
-    this.program.uniforms.uOverlay.value = hexToRgb(opts.overlayColor);
+    const opts = this.getOptions()
+    this.program.uniforms.uMode.value = TRANSITIONS[opts.transition] ?? 0
+    this.program.uniforms.uIntensity.value = opts.intensity
+    this.program.uniforms.uScale.value = opts.scale
+    this.program.uniforms.uAberration.value = opts.aberration
+    this.program.uniforms.uDrift.value = opts.drift
+    this.program.uniforms.uOverlay.value = hexToRgb(opts.overlayColor)
   }
 
   private loop(t: number): void {
-    this.program.uniforms.uTime.value = t * 0.001;
-    if (!this.dragging && !this.animating) this.syncOptions();
-    this.renderer.render({ scene: this.mesh });
-    this.raf = requestAnimationFrame(this.boundLoop);
+    this.program.uniforms.uTime.value = t * 0.001
+    if (!this.dragging && !this.animating) this.syncOptions()
+    this.renderer.render({ scene: this.mesh })
+    this.raf = requestAnimationFrame(this.boundLoop)
   }
 
   private wrap(i: number): number {
-    const n = this.items.length;
-    return ((i % n) + n) % n;
+    const n = this.items.length
+    return ((i % n) + n) % n
   }
 
   private prepareNext(dir: number): number {
-    const target = this.wrap(this.current + dir);
-    this.program.uniforms.tCurrent.value = this.textures[this.current];
-    this.program.uniforms.uCurrentSize.value = this.sizes[this.current];
-    this.program.uniforms.tNext.value = this.textures[target];
-    this.program.uniforms.uNextSize.value = this.sizes[target];
-    this.program.uniforms.uDir.value = dir;
-    return target;
+    const target = this.wrap(this.current + dir)
+    this.program.uniforms.tCurrent.value = this.textures[this.current]
+    this.program.uniforms.uCurrentSize.value = this.sizes[this.current]
+    this.program.uniforms.tNext.value = this.textures[target]
+    this.program.uniforms.uNextSize.value = this.sizes[target]
+    this.program.uniforms.uDir.value = dir
+    return target
   }
 
   goTo(dir: number): void {
-    if (this.animating || this.dragging || this.items.length < 2) return;
-    const opts = this.getOptions();
+    if (this.animating || this.dragging || this.items.length < 2) return
+    const opts = this.getOptions()
     if (!opts.loop) {
-      const raw = this.current + dir;
-      if (raw < 0 || raw > this.items.length - 1) return;
+      const raw = this.current + dir
+      if (raw < 0 || raw > this.items.length - 1) return
     }
-    this.syncOptions();
-    const target = this.prepareNext(dir);
-    this.animating = true;
-    this.announce(target);
-    const duration = this.reducedMotion ? Math.min(opts.duration, 0.4) : opts.duration;
+    this.syncOptions()
+    const target = this.prepareNext(dir)
+    this.animating = true
+    this.announce(target)
+    const duration = this.reducedMotion
+      ? Math.min(opts.duration, 0.4)
+      : opts.duration
     this.tween = gsap.fromTo(
       this.program.uniforms.uProgress,
       { value: 0 },
@@ -436,123 +441,124 @@ class MorphEngine {
         value: 1,
         duration,
         ease: opts.ease,
-        onComplete: () => this.commit(target)
+        onComplete: () => this.commit(target),
       }
-    );
+    )
   }
 
   private announce(index: number): void {
-    if (index === this.shownIndex) return;
-    this.shownIndex = index;
-    this.onIndexChange(index);
+    if (index === this.shownIndex) return
+    this.shownIndex = index
+    this.onIndexChange(index)
   }
 
   private commit(target: number): void {
-    this.current = target;
-    this.program.uniforms.tCurrent.value = this.textures[target];
-    this.program.uniforms.uCurrentSize.value = this.sizes[target];
-    this.program.uniforms.uProgress.value = 0;
-    this.animating = false;
-    this.tween = null;
-    this.announce(target);
+    this.current = target
+    this.program.uniforms.tCurrent.value = this.textures[target]
+    this.program.uniforms.uCurrentSize.value = this.sizes[target]
+    this.program.uniforms.uProgress.value = 0
+    this.animating = false
+    this.tween = null
+    this.announce(target)
   }
 
   next(): void {
-    this.goTo(1);
+    this.goTo(1)
   }
 
   prev(): void {
-    this.goTo(-1);
+    this.goTo(-1)
   }
 
   setPointer(x: number, y: number): void {
-    this.program.uniforms.uPointer.value = [x, y];
+    this.program.uniforms.uPointer.value = [x, y]
   }
 
   beginDrag(): boolean {
-    if (this.animating || this.items.length < 2) return false;
-    this.dragging = true;
-    this.dragDir = 0;
-    this.syncOptions();
-    return true;
+    if (this.animating || this.items.length < 2) return false
+    this.dragging = true
+    this.dragDir = 0
+    this.syncOptions()
+    return true
   }
 
   drag(ndx: number): void {
-    if (!this.dragging) return;
-    const opts = this.getOptions();
-    const dir = ndx < 0 ? 1 : -1;
+    if (!this.dragging) return
+    const opts = this.getOptions()
+    const dir = ndx < 0 ? 1 : -1
     if (!opts.loop) {
-      const raw = this.current + dir;
+      const raw = this.current + dir
       if (raw < 0 || raw > this.items.length - 1) {
-        this.program.uniforms.uProgress.value = 0;
-        return;
+        this.program.uniforms.uProgress.value = 0
+        return
       }
     }
     if (dir !== this.dragDir) {
-      this.dragDir = dir;
-      this.prepareNext(dir);
+      this.dragDir = dir
+      this.prepareNext(dir)
     }
-    const progress = Math.min(Math.abs(ndx), 1);
-    this.program.uniforms.uProgress.value = progress;
-    this.announce(progress > 0.5 ? this.wrap(this.current + dir) : this.current);
+    const progress = Math.min(Math.abs(ndx), 1)
+    this.program.uniforms.uProgress.value = progress
+    this.announce(progress > 0.5 ? this.wrap(this.current + dir) : this.current)
   }
 
   endDrag(): void {
-    if (!this.dragging) return;
-    this.dragging = false;
-    const p = this.program.uniforms.uProgress.value as number;
-    if (this.dragDir === 0) return;
-    const target = this.wrap(this.current + this.dragDir);
-    const duration = this.reducedMotion ? 0.3 : 0.5;
-    this.animating = true;
+    if (!this.dragging) return
+    this.dragging = false
+    const p = this.program.uniforms.uProgress.value as number
+    if (this.dragDir === 0) return
+    const target = this.wrap(this.current + this.dragDir)
+    const duration = this.reducedMotion ? 0.3 : 0.5
+    this.animating = true
     if (p > 0.4) {
-      this.announce(target);
+      this.announce(target)
       this.tween = gsap.to(this.program.uniforms.uProgress, {
         value: 1,
         duration,
-        ease: 'power2.out',
-        onComplete: () => this.commit(target)
-      });
+        ease: "power2.out",
+        onComplete: () => this.commit(target),
+      })
     } else {
-      this.announce(this.current);
+      this.announce(this.current)
       this.tween = gsap.to(this.program.uniforms.uProgress, {
         value: 0,
         duration,
-        ease: 'power2.out',
+        ease: "power2.out",
         onComplete: () => {
-          this.animating = false;
-          this.tween = null;
-        }
-      });
+          this.animating = false
+          this.tween = null
+        },
+      })
     }
   }
 
   private onContextLost(e: Event): void {
-    e.preventDefault();
-    cancelAnimationFrame(this.raf);
+    e.preventDefault()
+    cancelAnimationFrame(this.raf)
   }
 
   destroy(): void {
-    cancelAnimationFrame(this.raf);
-    if (this.tween) this.tween.kill();
-    this.resizeObserver.disconnect();
-    this.canvas.removeEventListener('webglcontextlost', this.boundContextLost);
-    this.textures.forEach(tex => {
-      if (tex && tex.texture) this.gl.deleteTexture(tex.texture);
-    });
-    if (this.program && this.program.program) this.gl.deleteProgram(this.program.program);
-    const ext = this.gl.getExtension('WEBGL_lose_context');
-    if (ext) ext.loseContext();
-    if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
+    cancelAnimationFrame(this.raf)
+    if (this.tween) this.tween.kill()
+    this.resizeObserver.disconnect()
+    this.canvas.removeEventListener("webglcontextlost", this.boundContextLost)
+    this.textures.forEach((tex) => {
+      if (tex && tex.texture) this.gl.deleteTexture(tex.texture)
+    })
+    if (this.program && this.program.program)
+      this.gl.deleteProgram(this.program.program)
+    const ext = this.gl.getExtension("WEBGL_lose_context")
+    if (ext) ext.loseContext()
+    if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas)
   }
 }
 
 export default function MorphSlider({
   items = DEFAULT_ITEMS,
   startIndex = 0,
-  transition = 'melt',
+  transition = "melt",
   duration = 1.1,
-  ease = 'power2.inOut',
+  ease = "power2.inOut",
   intensity = 0.55,
   scale = 2.4,
   aberration = 0.35,
@@ -561,17 +567,17 @@ export default function MorphSlider({
   autoplayDelay = 4,
   loop = true,
   radius = 16,
-  overlayColor = '#000000',
+  overlayColor = "#000000",
   showCaptions = true,
   showControls = true,
   showIndicators = true,
-  className = '',
+  className = "",
   ...props
 }: MorphSliderProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const engineRef = useRef<MorphEngine | null>(null);
-  const [index, setIndex] = useState(startIndex);
-  const [hovering, setHovering] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null)
+  const engineRef = useRef<MorphEngine | null>(null)
+  const [index, setIndex] = useState(startIndex)
+  const [hovering, setHovering] = useState(false)
 
   const optsRef = useRef<EngineOptions>({
     transition,
@@ -582,13 +588,25 @@ export default function MorphSlider({
     aberration,
     drift,
     overlayColor,
-    loop
-  });
-  optsRef.current = { transition, duration, ease, intensity, scale, aberration, drift, overlayColor, loop };
+    loop,
+  })
+  optsRef.current = {
+    transition,
+    duration,
+    ease,
+    intensity,
+    scale,
+    aberration,
+    drift,
+    overlayColor,
+    loop,
+  }
 
   useEffect(() => {
-    if (!containerRef.current) return undefined;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!containerRef.current) return undefined
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
 
     const engine = new MorphEngine(containerRef.current, {
       items,
@@ -596,96 +614,99 @@ export default function MorphSlider({
       reducedMotion,
       dprCap: 2,
       getOptions: () => optsRef.current,
-      onIndexChange: setIndex
-    });
-    engineRef.current = engine;
-    setIndex(startIndex);
+      onIndexChange: setIndex,
+    })
+    engineRef.current = engine
+    setIndex(startIndex)
 
     return () => {
-      engine.destroy();
-      engineRef.current = null;
-    };
+      engine.destroy()
+      engineRef.current = null
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, startIndex]);
+  }, [items, startIndex])
 
-  const handleNext = useCallback(() => engineRef.current?.next(), []);
-  const handlePrev = useCallback(() => engineRef.current?.prev(), []);
-
-  useEffect(() => {
-    if (!autoplay || hovering) return undefined;
-    const id = window.setTimeout(() => engineRef.current?.next(), Math.max(autoplayDelay, 1) * 1000);
-    return () => window.clearTimeout(id);
-  }, [autoplay, autoplayDelay, hovering, index]);
+  const handleNext = useCallback(() => engineRef.current?.next(), [])
+  const handlePrev = useCallback(() => engineRef.current?.prev(), [])
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return undefined;
-    let startX = 0;
-    let width = 1;
-    let active = false;
+    if (!autoplay || hovering) return undefined
+    const id = window.setTimeout(
+      () => engineRef.current?.next(),
+      Math.max(autoplayDelay, 1) * 1000
+    )
+    return () => window.clearTimeout(id)
+  }, [autoplay, autoplayDelay, hovering, index])
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return undefined
+    let startX = 0
+    let width = 1
+    let active = false
 
     const onDown = (e: PointerEvent) => {
-      const rect = el.getBoundingClientRect();
-      width = rect.width || 1;
-      startX = e.clientX;
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      engineRef.current?.setPointer(px, 1 - py);
-      active = engineRef.current?.beginDrag() ?? false;
+      const rect = el.getBoundingClientRect()
+      width = rect.width || 1
+      startX = e.clientX
+      const px = (e.clientX - rect.left) / rect.width
+      const py = (e.clientY - rect.top) / rect.height
+      engineRef.current?.setPointer(px, 1 - py)
+      active = engineRef.current?.beginDrag() ?? false
       if (active && el.setPointerCapture) {
         try {
-          el.setPointerCapture(e.pointerId);
+          el.setPointerCapture(e.pointerId)
         } catch {}
       }
-    };
+    }
     const onMove = (e: PointerEvent) => {
-      if (!active) return;
-      const ndx = (e.clientX - startX) / width;
-      engineRef.current?.drag(ndx);
-    };
+      if (!active) return
+      const ndx = (e.clientX - startX) / width
+      engineRef.current?.drag(ndx)
+    }
     const onUp = () => {
-      if (!active) return;
-      active = false;
-      engineRef.current?.endDrag();
-    };
+      if (!active) return
+      active = false
+      engineRef.current?.endDrag()
+    }
 
-    el.addEventListener('pointerdown', onDown);
-    el.addEventListener('pointermove', onMove);
-    el.addEventListener('pointerup', onUp);
-    el.addEventListener('pointercancel', onUp);
+    el.addEventListener("pointerdown", onDown)
+    el.addEventListener("pointermove", onMove)
+    el.addEventListener("pointerup", onUp)
+    el.addEventListener("pointercancel", onUp)
 
     return () => {
-      el.removeEventListener('pointerdown', onDown);
-      el.removeEventListener('pointermove', onMove);
-      el.removeEventListener('pointerup', onUp);
-      el.removeEventListener('pointercancel', onUp);
-    };
-  }, []);
+      el.removeEventListener("pointerdown", onDown)
+      el.removeEventListener("pointermove", onMove)
+      el.removeEventListener("pointerup", onUp)
+      el.removeEventListener("pointercancel", onUp)
+    }
+  }, [])
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleNext();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handlePrev();
+      if (e.key === "ArrowRight") {
+        e.preventDefault()
+        handleNext()
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault()
+        handlePrev()
       }
     },
     [handleNext, handlePrev]
-  );
+  )
 
-  const hasCaptions = items.some(item => item.caption);
+  const hasCaptions = items.some((item) => item.caption)
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden select-none bg-[#0c0c0e] ${className}`.trim()}
+      className={`relative h-full w-full overflow-hidden bg-[#0c0c0e] select-none ${className}`.trim()}
       style={
         {
           borderRadius: `${radius}px`,
-          '--ms-swap': `${(duration * 0.66).toFixed(3)}s`,
-          '--ms-dot': `${(duration * 0.45).toFixed(3)}s`,
-          touchAction: 'pan-y'
+          "--ms-swap": `${(duration * 0.66).toFixed(3)}s`,
+          "--ms-dot": `${(duration * 0.45).toFixed(3)}s`,
+          touchAction: "pan-y",
         } as CSSProperties
       }
       onMouseEnter={() => setHovering(true)}
@@ -694,7 +715,7 @@ export default function MorphSlider({
     >
       <div
         ref={containerRef}
-        className="absolute inset-0 cursor-grab active:cursor-grabbing outline-none focus-visible:shadow-[inset_0_0_0_2px_rgba(255,255,255,0.7)]"
+        className="absolute inset-0 cursor-grab outline-none focus-visible:shadow-[inset_0_0_0_2px_rgba(255,255,255,0.7)] active:cursor-grabbing"
         role="group"
         aria-roledescription="carousel"
         aria-label="Image morph slider"
@@ -712,10 +733,10 @@ export default function MorphSlider({
               <span
                 key={i}
                 aria-hidden={i === index ? undefined : true}
-                className={`morph-slider-caption-text pointer-events-none inline-block rounded-[10px] bg-[rgba(10,10,12,0.42)] px-[14px] py-[8px] text-[15px] font-semibold tracking-[0.01em] text-white backdrop-blur-[8px] [grid-area:1/1] [justify-self:start] [transition:opacity_var(--ms-swap)_cubic-bezier(0.16,1,0.3,1),transform_var(--ms-swap)_cubic-bezier(0.16,1,0.3,1),filter_var(--ms-swap)_cubic-bezier(0.16,1,0.3,1)] ${
+                className={`morph-slider-caption-text pointer-events-none inline-block [justify-self:start] rounded-[10px] bg-[rgba(10,10,12,0.42)] px-[14px] py-[8px] text-[15px] font-semibold tracking-[0.01em] text-white backdrop-blur-[8px] [grid-area:1/1] [transition:opacity_var(--ms-swap)_cubic-bezier(0.16,1,0.3,1),transform_var(--ms-swap)_cubic-bezier(0.16,1,0.3,1),filter_var(--ms-swap)_cubic-bezier(0.16,1,0.3,1)] ${
                   i === index
-                    ? 'opacity-100 [transform:translateY(0)] [filter:blur(0)]'
-                    : 'opacity-0 [transform:translateY(12px)] [filter:blur(6px)]'
+                    ? "[transform:translateY(0)] opacity-100 [filter:blur(0)]"
+                    : "[transform:translateY(12px)] opacity-0 [filter:blur(6px)]"
                 }`}
               >
                 {item.caption}
@@ -726,10 +747,10 @@ export default function MorphSlider({
       )}
 
       {showControls && (
-        <div className="absolute top-1/2 left-0 right-0 z-[3] flex justify-between px-4 -translate-y-1/2 pointer-events-none">
+        <div className="pointer-events-none absolute top-1/2 right-0 left-0 z-[3] flex -translate-y-1/2 justify-between px-4">
           <button
             type="button"
-            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full text-white border border-white/20 bg-[rgba(12,12,14,0.4)] backdrop-blur-md cursor-pointer transition-transform duration-200 hover:scale-105 hover:bg-[rgba(24,24,28,0.6)] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
+            className="pointer-events-auto inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[rgba(12,12,14,0.4)] text-white backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:bg-[rgba(24,24,28,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 active:scale-95"
             aria-label="Previous slide"
             onClick={handlePrev}
           >
@@ -746,7 +767,7 @@ export default function MorphSlider({
           </button>
           <button
             type="button"
-            className="pointer-events-auto inline-flex items-center justify-center w-10 h-10 rounded-full text-white border border-white/20 bg-[rgba(12,12,14,0.4)] backdrop-blur-md cursor-pointer transition-transform duration-200 hover:scale-105 hover:bg-[rgba(24,24,28,0.6)] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
+            className="pointer-events-auto inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[rgba(12,12,14,0.4)] text-white backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:bg-[rgba(24,24,28,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 active:scale-95"
             aria-label="Next slide"
             onClick={handleNext}
           >
@@ -766,7 +787,7 @@ export default function MorphSlider({
 
       {showIndicators && (
         <div
-          className="absolute left-0 right-0 bottom-[18px] z-[3] flex gap-2 justify-center items-center"
+          className="absolute right-0 bottom-[18px] left-0 z-[3] flex items-center justify-center gap-2"
           role="tablist"
           aria-label="Slides"
         >
@@ -777,18 +798,18 @@ export default function MorphSlider({
               role="tab"
               aria-selected={i === index}
               aria-label={`Go to slide ${i + 1}`}
-              className={`h-2 rounded-full cursor-pointer [transition:width_var(--ms-dot)_cubic-bezier(0.16,1,0.3,1),background-color_var(--ms-dot)_ease] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 ${
-                i === index ? 'w-[22px] bg-white/95' : 'w-2 bg-white/35'
+              className={`h-2 cursor-pointer rounded-full [transition:width_var(--ms-dot)_cubic-bezier(0.16,1,0.3,1),background-color_var(--ms-dot)_ease] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 ${
+                i === index ? "w-[22px] bg-white/95" : "w-2 bg-white/35"
               }`}
               onClick={() => {
-                const engine = engineRef.current;
-                if (!engine || i === index) return;
-                engine.goTo(i > index ? 1 : -1);
+                const engine = engineRef.current
+                if (!engine || i === index) return
+                engine.goTo(i > index ? 1 : -1)
               }}
             />
           ))}
         </div>
       )}
     </div>
-  );
+  )
 }
