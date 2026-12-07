@@ -7,7 +7,7 @@ import { Prisma } from "@prisma/client";
  */
 
 export const handlePrismaError = (error: unknown):never => {
-   console.error("Prisma Error:", error);
+  console.error("Prisma Error:", error);
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     throw new Error(`Database request error (${error.code}): ${error.message}`);
     }

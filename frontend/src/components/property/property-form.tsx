@@ -62,11 +62,15 @@ import {
 const MAX_IMAGES = 5
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 
+interface ExistingPropertyImage {
+  id: number
+  url: string
+  publicId: string
+}
 interface PropertyFormProps {
   initialData?: Partial<PropertyFormValues>
-  existingImages?: string[]
+  existingImages?: ExistingPropertyImage[]
   mode: "create" | "edit"
-  // saving: boolean
   onSave: (
     data: PropertyFormValues,
     images: File[],
@@ -124,7 +128,6 @@ export default function PropertyForm({
   const [images, setImages] = useState<File[]>([])
   const [imagePreviews, setImagePreviews] = useState<string[]>([])
   const [removedImages, setRemovedImages] = useState<string[]>([])
-
   const previewsRef = useRef<string[]>([])
 
   useEffect(() => {
@@ -147,8 +150,9 @@ export default function PropertyForm({
   // -----------------------------
 
   const activeExistingImages = existingImages.filter(
-    (image) => !removedImages.includes(image)
+    (image) => !removedImages.includes(image.publicId)
   )
+
   const totalImageCount = activeExistingImages.length + images.length
 
   function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
@@ -809,11 +813,11 @@ export default function PropertyForm({
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {activeExistingImages.map((image) => (
                 <div
-                  key={image}
+                  key={image.id}
                   className="group relative aspect-square overflow-hidden rounded-lg border"
                 >
                   <img
-                    src={image}
+                    src={image.url}
                     alt="Existing property"
                     className="h-full w-full object-cover"
                   />
@@ -823,13 +827,22 @@ export default function PropertyForm({
                     variant="destructive"
                     size="icon"
                     className="absolute top-2 right-2 h-8 w-8"
-                    onClick={() => setRemovedImages((prev) => [...prev, image])}
+                    onClick={() => {
+                      if (!image.publicId) {
+                        console.error("Image is missing publicId:", image)
+                        return
+                      }
+
+                      setRemovedImages((prev) => {
+                        if (prev.includes(image.publicId)) return prev
+                        return [...prev, image.publicId]
+                      })
+                    }}
                   >
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
               ))}
-
               {imagePreviews.map((preview, index) => (
                 <div
                   key={preview}

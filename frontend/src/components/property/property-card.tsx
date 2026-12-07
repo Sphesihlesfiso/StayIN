@@ -26,7 +26,7 @@ export function CardImage({ input }: CardImageProps) {
     >
       <div className="relative aspect-video w-full">
         <img
-          src="https://avatar.vercel.sh/shadcn1"
+          src={input.images[0].url}
           alt={input.title}
           className="h-full w-full object-cover brightness-75"
         />

@@ -75,7 +75,20 @@ export const createPropertySchema =  z.object({
   genderPreferences :z.enum(["Male","Female","Mixed","Non_binary"]),
  
 })
-
+export const propertyImageSchema = z.object({
+  id: z.number(),
+  url: z.string().url(),
+  publicId: z.string(),
+  createdAt: z.string().optional(),
+  propertyId: z.number().optional(),
+});
+export const propertySchema = createPropertySchema.extend({
+  id: z.number(),
+  images: z.array(propertyImageSchema),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+export type Property = z.infer<typeof propertySchema>;
 export const updatePropertySchema = createPropertySchema.partial();
 
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;

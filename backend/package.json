@@ -19,6 +19,7 @@
     "bcrypt": "^6.0.0",
     "bcrypt-ts": "^8.0.1",
     "cloudflare": "^7.3.0",
+    "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "crypto-ts": "^1.0.2",

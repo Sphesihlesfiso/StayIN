@@ -1,13 +1,11 @@
 import { configDotenv } from "dotenv";
-configDotenv({debug:true});
-const result = configDotenv({ debug: true })
-console.log("parsed keys:", result.parsed ? Object.keys(result.parsed) : result.error)
-console.log("has account id:", !!process.env.CLOUDFLARE_ACCOUNT_ID, "has token:", !!process.env.CLOUDFLARE_API_TOKEN)
+configDotenv();
+
 import express from "express";
 import cors from "cors";
 
 import propertyRoutes from "./routes/property.routes";
-// import commentsRoutes from "./routes/comment.routes";
+
 import authRoutes from "./routes/auth.routes";
 
 import userRoutes from "./routes/user.routes"
@@ -24,10 +22,7 @@ app.use(cookieParser())
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// app.use("/", homeRoutes);
 app.use("/properties", propertyRoutes);
-
-
 app.use("/auth", authRoutes);
 app.use("/user",userRoutes)
 // app.use(errorHandler);

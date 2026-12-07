@@ -7,7 +7,9 @@ import { type PropertyFormValues } from "../types/property/property"
 import { api } from "../lib/axios_instance"
 
 interface PropertyImageItem {
+  id: number
   url: string
+  publicId: string
 }
 
 export type EditableProperty = Partial<PropertyFormValues> & {
@@ -83,7 +85,7 @@ export default function EditProperty() {
   }, [property])
 
   const existingImages = useMemo(
-    () => (property?.images ?? []).map((image) => image.url).filter(Boolean),
+    () => property?.images ?? [],
     [property?.images]
   )
 
@@ -100,23 +102,16 @@ export default function EditProperty() {
       formData.append("images", image)
     })
 
-    formData.append("removedImages", JSON.stringify(removedImages))
+    const validRemovedImages = removedImages.filter(
+      (publicId): publicId is string =>
+        typeof publicId === "string" && publicId.length > 0
+    )
 
-    try {
-      // setSaving(true)
+    formData.append("removedImages", JSON.stringify(validRemovedImages))
 
-      const res = await api.patch(`/properties/${id}`, formData)
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-      console.log("Property updated successfully:", res.data)
+    const res = await api.patch(`/properties/${id}`, formData)
 
-      return res.data.data
-    } catch (error) {
-      console.error("Update failed:", error)
-
-      throw error
-    } finally {
-      // setSaving(false)
-    }
+    return res.data.data
   }
   if (loading) {
     return (
