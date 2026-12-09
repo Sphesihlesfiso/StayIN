@@ -34,7 +34,7 @@ export const getUniqueProperty = asyncHandler(
   },
 );
 export const getAllpropertiesByLandlord=asyncHandler(async(req:Request,res:Response)=>{
-  const id = Number(req.params.id);
+  const id = Number(req.params.landLordId);
   const properties=await getAllbyId(id)
   res.status(200).json(successResponse(properties, "Properties found"));
 })
@@ -115,7 +115,7 @@ export const uploadProperty = asyncHandler(
     }));
 
     // 8. Get authenticated user ID
-    const userId = 4; // Replace with authenticated user ID
+    const userId = req.body?.user?.id; // Replace with authenticated user ID
 
     // 9. Save property and associated images
     const newProperty = await addProperty(
@@ -283,7 +283,7 @@ try {
 }
 
     // 7. Get authenticated user ID
-    const userId = 4;
+    const userId = req.body?.user?.id;
 
     // 8. Update property
     
