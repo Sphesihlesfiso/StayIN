@@ -6,6 +6,9 @@ export const signUpUserSchema = z.object({
   email: z.email("Invalid email address."),
   password: z.string().min(8, "Password must be at least 8 characters"),
   role: z.enum(["LANDLORD", "TENANT"]).default("TENANT"),
+  number:z.string()
+  .trim()
+  .regex(/^[0-9]\d{1,10}$/, "Enter a valid international WhatsApp number.")
 });
 
 // for login — only email and password needed

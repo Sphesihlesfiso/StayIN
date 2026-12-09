@@ -29,10 +29,13 @@ export const registerUser = asyncHandler(
 export const loginUser = asyncHandler(async (req: Request, res: Response) => {
     try {
         const parsed = loginUserSchema.safeParse(req.body);
+        console.log("Validation",req.body)
+        console.log("Content-Type:", req.headers["content-type"]);
+console.log("Request body:", req.body);
         if (!parsed.success) {
         return res.status(400).json(validationError(parsed.error.issues));
         }
-
+        console.log("Validation",req.body)
         const user=await signIn(parsed.data);
         if (user){
             generateJsontoken(user.id,res)
@@ -55,3 +58,11 @@ export const logoutUser =asyncHandler(async(req:Request,res:Response)=> {
     }
     }
 )
+export const checkAuth =asyncHandler((req:Request,res:Response)=>{
+    try {
+        
+        res.status(200).json(req.user)
+    } catch (error) {
+        console.log("Error in the check auth controller",error)
+    }
+})

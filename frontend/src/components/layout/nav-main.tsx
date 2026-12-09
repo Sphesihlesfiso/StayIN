@@ -1,22 +1,18 @@
 "use client"
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { Collapsible } from "@/components/ui/collapsible"
+import { Button } from "@/components/ui/button"
+import { LogOutIcon } from "lucide-react"
+import { toast } from "react-hot-toast"
+import { api } from "../../lib/axios_instance"
 import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
-import { ChevronRightIcon } from "lucide-react"
+import { useAuthStore } from "@/store/useAuthStore"
 
 export function NavMain({
   items,
@@ -32,6 +28,19 @@ export function NavMain({
     }[]
   }[]
 }) {
+  const { logOut } = useAuthStore()
+  const logOutUser = async () => {
+    try {
+      await api.post("auth/sign-out")
+      logOut()
+      window.location.reload()
+    } catch (error) {
+      console.log("Error in the logOut store", error)
+      toast.error("Failed to logout!")
+    } finally {
+      toast.success("Succsefully logedout!")
+    }
+  }
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
@@ -49,31 +58,16 @@ export function NavMain({
               {item.icon}
               <span>{item.title}</span>
             </SidebarMenuButton>
-            {item.items?.length ? (
-              <>
-                <SidebarMenuAction
-                  render={<CollapsibleTrigger />}
-                  className="aria-expanded:rotate-90"
-                >
-                  <ChevronRightIcon
-                  />
-                  <span className="sr-only">Toggle</span>
-                </SidebarMenuAction>
-                <CollapsibleContent>
-                  <SidebarMenuSub>
-                    {item.items?.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
-                        <SidebarMenuSubButton render={<a href={subItem.url} />}>
-                          <span>{subItem.title}</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                  </SidebarMenuSub>
-                </CollapsibleContent>
-              </>
-            ) : null}
           </Collapsible>
         ))}
+        <Button
+          onClick={() => {
+            logOutUser()
+          }}
+        >
+          <LogOutIcon />
+          Log out
+        </Button>
       </SidebarMenu>
     </SidebarGroup>
   )

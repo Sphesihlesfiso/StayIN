@@ -11,7 +11,7 @@ router.get("/",fetchAllProperties)
 router.get("/landlord/:id",checkParams(),getAllpropertiesByLandlord)
 router.post(
   "/",
-  upload.array("images", 10),
+  upload.array("images", 5),
   uploadProperty
 );
 router.delete("/:id",checkParams(),deleteProperty)

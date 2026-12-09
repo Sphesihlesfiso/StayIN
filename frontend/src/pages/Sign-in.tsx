@@ -1,19 +1,25 @@
-// import { LoginForm } from "@/components/auth/login-form"
-// import { type loginUserSchema } from "../../../shared/schema/auth.schema"
-// import { z } from "zod"
+import { LoginForm } from "@/components/auth/login-form"
+import { type LoginUserInput } from "../../../shared/schema/auth.schema"
+import { useAuthStore } from "@/store/useAuthStore"
+import { Loader } from "lucide-react"
+import { useNavigate } from "react-router"
 
-// const loginInput = z.infer<typeof loginUserSchema>
-
-// export default function LoginPage() {
-//   async function handleLogin(data: loginUserSchema) {
-//     console.log("Login credentials:", data)
-//   }
-
-//   return (
-//     <div className="flex flex-1 items-center justify-center">
-//       <div className="w-full max-w-xs">
-//         <LoginForm onSubmit={handleLogin} />
-//       </div>
-//     </div>
-//   )
-// }
+export default function LoginPage() {
+  const navigate = useNavigate()
+  const { logIn, isLoggingIn } = useAuthStore()
+  async function handleLogin(data: LoginUserInput) {
+    console.log("data ", data)
+    const res = await logIn(data)
+    if (res) {
+      navigate("/")
+    }
+  }
+  if (isLoggingIn) return <Loader className="size-10 animate-spin" />
+  return (
+    <div className="flex flex-1 items-center justify-center">
+      <div className="w-full max-w-xs">
+        <LoginForm onSubmit={handleLogin} />
+      </div>
+    </div>
+  )
+}

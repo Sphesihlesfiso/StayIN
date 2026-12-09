@@ -13,12 +13,12 @@ import { Input } from "@/components/ui/input"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { loginSchema } from "../../../../shared/schema/user.schema"
+import { loginUserSchema } from "../../../../shared/schema/auth.schema"
 
 // 1. Zod schema
 
 // Infer TypeScript type from the schema
-export type LoginFormValues = z.infer<typeof loginSchema>
+type LoginFormValues = z.infer<typeof loginUserSchema>
 
 interface LoginFormProps extends Omit<
   React.ComponentProps<"form">,
@@ -30,7 +30,7 @@ interface LoginFormProps extends Omit<
 export function LoginForm({ className, onSubmit, ...props }: LoginFormProps) {
   // 2. React Hook Form
   const form = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginUserSchema),
 
     defaultValues: {
       email: "",
@@ -46,7 +46,7 @@ export function LoginForm({ className, onSubmit, ...props }: LoginFormProps) {
     >
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Login to your account</h1>
+          <h1 className="text-2xl font-bold">Welcome back to StayIn</h1>
 
           <p className="text-sm text-balance text-muted-foreground">
             Enter your email below to login to your account

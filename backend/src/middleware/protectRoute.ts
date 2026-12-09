@@ -42,17 +42,23 @@ export const protectRoute: RequestHandler = async (
       return;
     }
 
-    const userItem = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: { id: true, email: true, username: true, role: true },
     });
 
-    if (!userItem) {
+    if (!user) {
       res.status(404).json({ message: "User not found" });
       return;
     }
 
-    req.user = userItem;
+  
+
+req.user = user;
+
+
+
+next();
     next();
   } catch (error) {
     console.error("Error in protect route middleware:", error);

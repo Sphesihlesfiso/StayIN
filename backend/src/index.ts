@@ -14,9 +14,9 @@ import cookieParser from "cookie-parser"
 
 const Port = process.env.PORT || 3000;
 const app = express();
-app.use(cors({allowedHeaders:"*",
+app.use(cors({
       origin:"http://localhost:5173",
-      credentials:false
+      credentials:true
 }))
 app.use(cookieParser())
 app.use(express.json());

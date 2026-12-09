@@ -6,15 +6,25 @@ import { ModeToggle } from "@/components/mode-toggle"
 //import DarkModeButton from '@/components/mode-button';
 
 import SearchFilter, { type PropertyFilters } from "@/components/search-filter"
+
+import { useAuthStore } from "../../store/useAuthStore"
+import { useNavigate } from "react-router"
+
 function handleApplyFilters(filters: PropertyFilters) {
   console.log("Applied filters:", filters)
 
   // Later: connect this to your TanStack Query property search.
 }
-const logedIn: boolean = true
 
 export function SiteHeader() {
   const { toggleSidebar } = useSidebar()
+  const { authUser } = useAuthStore()
+  const navigate = useNavigate()
+  // console.log(authUser)
+  // useEffect(() => {
+  //   checkAuth()
+  // }, [checkAuth])
+  // console.log({ authUser })
 
   return (
     <header className="sticky top-0 z-30 flex h-(--header-height) w-full items-center border-b bg-background px-4">
@@ -30,10 +40,18 @@ export function SiteHeader() {
           <div className="">
             <ModeToggle />
           </div>
-          {!logedIn && <Button>Sign-up</Button>}
-          {!logedIn && <Button>Sign-in</Button>}
+          {!authUser && <Button>Register</Button>}
+          {!authUser && (
+            <Button
+              onClick={() => {
+                navigate("/login")
+              }}
+            >
+              Login
+            </Button>
+          )}
 
-          {logedIn && (
+          {authUser && (
             <Button
               className="h-8 w-8"
               variant="default"
@@ -43,6 +61,16 @@ export function SiteHeader() {
               <MenuIcon />
             </Button>
           )}
+          {/* {authUser && (
+            <Button
+              onClick={() => {
+                logOutUser()
+              }}
+            >
+              <LogOutIcon />
+              Log out
+            </Button> */}
+          {/* )} */}
         </div>
       </div>
     </header>
