@@ -4,13 +4,15 @@ import { deleteProperty, fetchAllProperties, getAllpropertiesByLandlord, getUniq
 
 import { checkParams } from "../middleware/validatingInput";
 import { upload } from '../middleware/upload';
+import { protectRoute } from '../middleware/protectRoute';
 
 const router = Router();
+router.get("/landlord",protectRoute,getAllpropertiesByLandlord)
 router.get("/:id",checkParams(), getUniqueProperty);
 router.get("/",fetchAllProperties)
-router.get("/landlord/:landLordId",getAllpropertiesByLandlord)
+
 router.post(
-  "/",
+  "/",protectRoute,
   upload.array("images", 5),
   uploadProperty
 );

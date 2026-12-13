@@ -8,13 +8,15 @@ import {
 } from "@/components/ui/item"
 
 import { Button } from "@/components/ui/button"
-import { Link } from "react-router"
+import { useNavigate } from "react-router"
 import { Pencil, Trash2 } from "lucide-react"
 import { api } from "@/lib/axios_instance"
 import { createPropertySchema } from "../../../../shared/schema/property.schema"
 import type { z } from "zod"
+
 type Property = z.infer<typeof createPropertySchema>
-interface propertyActionProps {
+
+interface PropertyActionProps {
   property: Property
   onDelete: (propertyId: string) => void
 }
@@ -22,10 +24,16 @@ interface propertyActionProps {
 export default function PropertyActions({
   property,
   onDelete,
-}: propertyActionProps) {
+}: PropertyActionProps) {
+  const navigate = useNavigate()
+
   const handleDelete = async () => {
-    await api.delete(`properties/${property.id}`)
-    onDelete(property.id)
+    try {
+      await api.delete(`properties/${property.id}`)
+      onDelete(property.id)
+    } catch (error) {
+      console.error("Failed to delete property:", error)
+    }
   }
 
   return (
@@ -38,11 +46,11 @@ export default function PropertyActions({
           render={
             <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-center">
               {/* Property image */}
-              <ItemMedia variant="image" className="shrink-0">
+              <ItemMedia variant="image" className="w-full shrink-0 sm:w-56">
                 <img
-                  src={`https://avatar.vercel.sh/${property.title}`}
+                  src={property.images[0]?.url}
                   alt={property.title}
-                  className="h-32 w-full rounded-lg object-cover sm:w-40"
+                  className="h-48 w-full rounded-lg object-cover sm:h-40"
                 />
               </ItemMedia>
 
@@ -63,18 +71,17 @@ export default function PropertyActions({
 
               {/* Actions */}
               <div className="flex gap-2 sm:flex-col">
-                <Button variant="outline" className="flex flex-row">
-                  <Link to={`/properties/${property.id}/edit`}>
-                    <Pencil className="mr-2 h-4 w-4" />
-                    <div>Edit</div>
-                  </Link>
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    navigate(`/landlord/properties/${property.id}`)
+                  }
+                >
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Edit
                 </Button>
 
-                <Button
-                  variant="destructive"
-                  className="flex-1"
-                  onClick={handleDelete}
-                >
+                <Button variant="destructive" onClick={handleDelete}>
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete
                 </Button>

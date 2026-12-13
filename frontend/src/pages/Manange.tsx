@@ -1,8 +1,10 @@
 import PropertyActions from "@/components/manange/propertyActions"
 import { api } from "../lib/axios_instance"
 import { useEffect, useState } from "react"
-import { useParams } from "react-router"
 import { type PropertyFormValues } from "../types/property/property"
+import { Button } from "@/components/ui/button"
+import { Plus } from "lucide-react"
+import { useNavigate } from "react-router"
 
 type Property = PropertyFormValues & {
   id: string
@@ -13,20 +15,18 @@ export default function ManageProperty() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const { landlordId } = useParams()
+  const navigate = useNavigate()
 
   useEffect(() => {
-    if (!landlordId) return
-
     async function fetchProperties() {
       try {
         setLoading(true)
         setError(null)
 
-        const res = await api.get(`/properties/landlord/${landlordId}`)
+        const res = await api.get("properties/landlord")
 
         setProperties(res.data.data)
-        // setProperties(res.data.data)
+        console.log(res.data.data)
       } catch (error) {
         console.error("Error fetching properties:", error)
         setError("Failed to load properties.")
@@ -36,7 +36,8 @@ export default function ManageProperty() {
     }
 
     fetchProperties()
-  }, [landlordId])
+  }, [])
+
   const handlePropertyDelete = (propertyId: string) => {
     setProperties((prevProperties) =>
       prevProperties.filter((property) => property.id !== propertyId)
@@ -53,17 +54,47 @@ export default function ManageProperty() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Manage your properties</h1>
+      {/* Page heading */}
+      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Manage your properties</h1>
 
-        <p className="text-muted-foreground">
-          View and manage your property listings.
-        </p>
+          <p className="text-muted-foreground">
+            View and manage your property listings.
+          </p>
+        </div>
+
+        {properties.length > 0 ? (
+          <Button
+            onClick={() => navigate("/landlord/properties/create")}
+            className="w-full sm:w-auto"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Upload Property
+          </Button>
+        ) : (
+          ""
+        )}
       </div>
 
+      {/* Property listings */}
       <div className="flex flex-col gap-4">
         {properties.length === 0 ? (
-          <p>You haven't listed any properties yet.</p>
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-10 text-center">
+            <h2 className="text-lg font-semibold">No properties listed yet</h2>
+
+            <p className="mt-2 text-sm text-muted-foreground">
+              Start by uploading your first property.
+            </p>
+
+            <Button
+              className="mt-4"
+              onClick={() => navigate("/landlord/properties/create")}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Upload your first property
+            </Button>
+          </div>
         ) : (
           properties.map((property) => (
             <PropertyActions

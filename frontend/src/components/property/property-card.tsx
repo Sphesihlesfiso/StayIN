@@ -1,14 +1,9 @@
 import { Badge } from "@/components/ui/badge"
-
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
+import { MapPin, ArrowUpRight } from "lucide-react"
 import { useNavigate } from "react-router"
 import { type Property } from "../../../../shared/schema/property.schema"
+
 interface CardImageProps {
   input: Property
 }
@@ -16,60 +11,72 @@ interface CardImageProps {
 export function CardImage({ input }: CardImageProps) {
   const navigate = useNavigate()
   const mainImage = input.images[0]
+
   return (
     <Card
-      className="relative cursor-pointer overflow-hidden pt-0"
+      className="group cursor-pointer gap-0 overflow-hidden border bg-card py-0 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
       onClick={() => navigate(`/properties/${input.id}`)}
     >
-      <div className="relative aspect-video w-full">
+      {/* Property Image */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden">
         <img
           src={mainImage?.url ?? "/placeholder-property.jpg"}
           alt={mainImage?.caption ?? input.title}
-          className="h-full w-full object-cover brightness-75"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
+
+        {/* Rent */}
+        <div className="absolute bottom-3 left-3">
+          <div className="rounded-md bg-background/95 px-3 py-2 shadow-sm backdrop-blur-sm">
+            <p className="text-lg font-semibold tracking-tight">
+              R {input.monthlyRent.toLocaleString("en-ZA")}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                / month
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {/* Accreditation */}
+        {input.nsfasAccredited && (
+          <div className="absolute top-3 right-3">
+            <Badge className="border-0 bg-background/95 text-foreground shadow-sm hover:bg-background/95">
+              NSFAS Accredited
+            </Badge>
+          </div>
+        )}
       </div>
 
-      <CardHeader>
-        <CardAction className="flex flex-wrap gap-0.5" />
+      {/* Property Details */}
+      <div className="space-y-2 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="truncate text-base font-semibold tracking-tight">
+              {input.title}
+            </h3>
 
-        <CardTitle>R {input.monthlyRent} pm</CardTitle>
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <MapPin className="size-3.5 shrink-0" />
 
-        <CardDescription>
-          <div>
-            {/* <p className="mb-2 font-medium">{input.title}</p> */}
-
-            <p className="mb-2">
-              {input.suburb}, {input.town}
-            </p>
-
-            <p className="mb-2">{input.propertyType.replaceAll("_", " ")}</p>
-
-            <div className="flex flex-wrap gap-1">
-              {input.nsfasAccredited && (
-                <Badge variant="outline">Nsfas Accredited</Badge>
-              )}
-
-              {/* {input.studentFriendly && (
-                <Badge variant="outline">Student Friendly</Badge>
-              )} */}
-
-              {/* {input.furnished && <Badge variant="outline">Furnished</Badge>}
-
-              {input.parking && <Badge variant="outline">Parking</Badge>}
-
-              {input.utilitiesIncluded && (
-                <Badge variant="outline">Utilities Included</Badge>
-              )} */}
-            </div>
-
-            <div className="mt-3 flex gap-3 text-sm">
-              {/* <span>{input.bedrooms} Bedrooms</span>
-              <span>{input.bathrooms} Bathrooms</span> */}
-              {/* <span>{input.availableRooms} Available Rooms</span> */}
+              <span>
+                {input.suburb}, {input.town}
+              </span>
             </div>
           </div>
-        </CardDescription>
-      </CardHeader>
+
+          <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+        </div>
+
+        <div className="flex items-center justify-between border-t pt-3">
+          <span className="text-xs font-medium text-muted-foreground capitalize">
+            {input.propertyType.replaceAll("_", " ")}
+          </span>
+
+          {input.furnished && (
+            <span className="text-xs text-muted-foreground">Furnished</span>
+          )}
+        </div>
+      </div>
     </Card>
   )
 }

@@ -1,4 +1,4 @@
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -9,70 +9,168 @@ import {
   FieldSeparator,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
-export function SignupForm({
-  className,
-  ...props
-}: React.ComponentProps<"form">) {
+import { useForm, Controller } from "react-hook-form"
+import { z } from "zod"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { signUpUserSchema } from "../../../../shared/schema/auth.schema"
+
+// Infer TypeScript type
+type SignUpFormValues = z.infer<typeof signUpUserSchema>
+
+interface SignUpFormProps extends Omit<
+  React.ComponentProps<"form">,
+  "onSubmit"
+> {
+  onSubmit: (data: SignUpFormValues) => void | Promise<void>
+}
+
+export function SignUpForm({ className, onSubmit, ...props }: SignUpFormProps) {
+  const form = useForm<SignUpFormValues>({
+    resolver: zodResolver(signUpUserSchema),
+
+    defaultValues: {
+      username: "",
+      email: "",
+      password: "",
+      number: "",
+      role: "TENANT",
+    },
+  })
+
   return (
-    <form className={cn("flex flex-col gap-6", className)} {...props}>
+    <form
+      className={cn("flex flex-col gap-6", className)}
+      onSubmit={form.handleSubmit(onSubmit)}
+      {...props}
+    >
       <FieldGroup>
+        {/* Heading */}
         <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Create your account</h1>
+          <h1 className="text-2xl font-bold">Create your StayIn account</h1>
+
           <p className="text-sm text-balance text-muted-foreground">
-            Fill in the form below to create your account
+            Enter your details below to get started.
           </p>
         </div>
+
+        {/* Username */}
         <Field>
-          <FieldLabel htmlFor="name">Full Name</FieldLabel>
+          <FieldLabel htmlFor="username">Name</FieldLabel>
+
           <Input
-            id="name"
-            type="text"
-            placeholder="John Doe"
-            required
-            className="bg-background"
+            id="username"
+            placeholder="Enter your name"
+            {...form.register("username")}
+            aria-invalid={!!form.formState.errors.username}
           />
+
+          {form.formState.errors.username && (
+            <FieldDescription className="text-destructive">
+              {form.formState.errors.username.message}
+            </FieldDescription>
+          )}
         </Field>
+
+        {/* Email */}
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
+
           <Input
             id="email"
             type="email"
             placeholder="m@example.com"
-            required
-            className="bg-background"
+            {...form.register("email")}
+            aria-invalid={!!form.formState.errors.email}
           />
-          <FieldDescription>
-            We&apos;ll use this to contact you. We will not share your email
-            with anyone else.
-          </FieldDescription>
+
+          {form.formState.errors.email && (
+            <FieldDescription className="text-destructive">
+              {form.formState.errors.email.message}
+            </FieldDescription>
+          )}
         </Field>
+
+        {/* WhatsApp Number */}
+        <Field>
+          <FieldLabel htmlFor="number">WhatsApp Number</FieldLabel>
+
+          <Input
+            id="number"
+            type="tel"
+            placeholder="e.g. 27821234567"
+            {...form.register("number")}
+            aria-invalid={!!form.formState.errors.number}
+          />
+
+          {form.formState.errors.number && (
+            <FieldDescription className="text-destructive">
+              {form.formState.errors.number.message}
+            </FieldDescription>
+          )}
+        </Field>
+
+        {/* Password */}
         <Field>
           <FieldLabel htmlFor="password">Password</FieldLabel>
+
           <Input
             id="password"
             type="password"
-            required
-            className="bg-background"
+            placeholder="Create a password"
+            {...form.register("password")}
+            aria-invalid={!!form.formState.errors.password}
           />
-          <FieldDescription>
-            Must be at least 8 characters long.
-          </FieldDescription>
+
+          {form.formState.errors.password && (
+            <FieldDescription className="text-destructive">
+              {form.formState.errors.password.message}
+            </FieldDescription>
+          )}
         </Field>
+
+        {/* Role */}
         <Field>
-          <FieldLabel htmlFor="confirm-password">Confirm Password</FieldLabel>
-          <Input
-            id="confirm-password"
-            type="password"
-            required
-            className="bg-background"
+          <FieldLabel htmlFor="role">I want to join as</FieldLabel>
+
+          <Controller
+            name="role"
+            control={form.control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="role">
+                  <SelectValue placeholder="Select your role" />
+                </SelectTrigger>
+
+                <SelectContent>
+                  <SelectItem value="TENANT">Tenant</SelectItem>
+
+                  <SelectItem value="LANDLORD">Landlord</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           />
-          <FieldDescription>Please confirm your password.</FieldDescription>
         </Field>
+
+        {/* Submit */}
         <Field>
-          <Button type="submit">Create Account</Button>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting
+              ? "Creating account..."
+              : "Create account"}
+          </Button>
         </Field>
+
         <FieldSeparator>Or continue with</FieldSeparator>
+
+        {/* GitHub */}
         <Field>
           <Button variant="outline" type="button">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -83,8 +181,12 @@ export function SignupForm({
             </svg>
             Sign up with GitHub
           </Button>
-          <FieldDescription className="px-6 text-center">
-            Already have an account? <a href="#">Sign in</a>
+
+          <FieldDescription className="text-center">
+            Already have an account?{" "}
+            <a href="/sign-in" className="underline underline-offset-4">
+              Sign in
+            </a>
           </FieldDescription>
         </Field>
       </FieldGroup>

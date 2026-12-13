@@ -1,77 +1,73 @@
-// import { SearchForm } from "@/components/search-form"
 import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
-import { MenuIcon } from "lucide-react"
 import { ModeToggle } from "@/components/mode-toggle"
-//import DarkModeButton from '@/components/mode-button';
-
 import SearchFilter, { type PropertyFilters } from "@/components/search-filter"
 
+import { MenuIcon } from "lucide-react"
 import { useAuthStore } from "../../store/useAuthStore"
 import { useNavigate } from "react-router"
 
 function handleApplyFilters(filters: PropertyFilters) {
   console.log("Applied filters:", filters)
 
-  // Later: connect this to your TanStack Query property search.
+  // Connect this to your TanStack Query property search later.
 }
 
 export function SiteHeader() {
   const { toggleSidebar } = useSidebar()
   const { authUser } = useAuthStore()
   const navigate = useNavigate()
-  // console.log(authUser)
-  // useEffect(() => {
-  //   checkAuth()
-  // }, [checkAuth])
-  // console.log({ authUser })
 
   return (
-    <header className="sticky top-0 z-30 flex h-(--header-height) w-full items-center border-b bg-background px-4">
-      <div className="flex h-(--header-height) w-full items-center justify-between gap-2 px-4">
-        <div className="">
-          <h1 className="p-0.5 text-2xl font-bold text-primary">StayIn.</h1>
-        </div>
-        {/* <SearchForm className="w-full sm:ml-auto sm:w-auto" /> */}
-        <div className="flex gap-0.5">
-          <div className="mx-6">
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <div className="mx-auto flex h-16 w-full max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Logo */}
+        <button
+          onClick={() => navigate("/")}
+          className="shrink-0 text-2xl font-bold tracking-tight text-primary"
+        >
+          StayIn<span className="text-foreground">.</span>
+        </button>
+
+        {/* Search and actions */}
+        <div className="flex min-w-0 items-center justify-end gap-3">
+          <div className="hidden w-full max-w-md sm:block">
             <SearchFilter onApply={handleApplyFilters} />
           </div>
-          <div className="">
-            <ModeToggle />
-          </div>
-          {!authUser && <Button>Register</Button>}
-          {!authUser && (
-            <Button
-              onClick={() => {
-                navigate("/login")
-              }}
-            >
-              Login
-            </Button>
-          )}
 
-          {authUser && (
+          <ModeToggle />
+
+          {!authUser ? (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/sign-in")}
+              >
+                Login
+              </Button>
+
+              <Button size="sm" onClick={() => navigate("/sign-up")}>
+                Register
+              </Button>
+            </div>
+          ) : (
             <Button
-              className="h-8 w-8"
-              variant="default"
+              variant="outline"
               size="icon"
+              className="size-9"
               onClick={toggleSidebar}
+              aria-label="Toggle sidebar"
             >
-              <MenuIcon />
+              <MenuIcon className="size-4" />
             </Button>
           )}
-          {/* {authUser && (
-            <Button
-              onClick={() => {
-                logOutUser()
-              }}
-            >
-              <LogOutIcon />
-              Log out
-            </Button> */}
-          {/* )} */}
         </div>
+      </div>
+
+      {/* Search on smaller screens */}
+      <div className="border-t px-4 py-3 sm:hidden">
+        <SearchFilter onApply={handleApplyFilters} />
       </div>
     </header>
   )

@@ -1,162 +1,104 @@
-// import {
-//   FaFacebook,
-//   FaGithub,
-//   FaInstagram,
-//   FaLinkedin,
-//   FaTwitter,
-// } from "react-icons/fa";
-//
-// import {
-//   Logo,
-//   LogoImageDesktop,
-//   LogoImageMobile,
-// } from "@/components/shadcnblocks/logo";
-
-import { cn } from "cn"
-const year = new Date().getFullYear()
+import { Link } from "react-router"
 import { HeartIcon } from "lucide-react"
-interface FooterLink {
-  name: string
-  href: string
-}
-interface FooterSection {
-  title: string
-  links: FooterLink[]
-}
-interface FooterLogo {
-  url: string
-  src: string
-  alt: string
-  title: string
-}
+import { cn } from "@/lib/utils"
 
-interface FooterBasicProps {
-  logo?: FooterLogo
-  description?: string
-  sections?: FooterSection[]
-  copyright?: React.ReactNode // <-- Changed from 'string' to 'React.ReactNode'
-  legalLinks?: FooterLink[]
+interface Footer2Props {
   className?: string
 }
 
-interface Footer2Props extends FooterBasicProps {
-  logoClassName?: string
-}
-type Props = Partial<Footer2Props>
+const year = new Date().getFullYear()
 
-const defaultProps: Footer2Props = {
-  description: "Find your next home or teenant with us.",
-  sections: [
-    {
-      title: "Product",
-      links: [
-        { name: "Overview", href: "#" },
-        { name: "Pricing", href: "#" },
-        { name: "Marketplace", href: "#" },
-        { name: "Features", href: "#" },
-        { name: "Integrations", href: "#" },
-      ],
-    },
-    {
-      title: "Company",
-      links: [
-        { name: "About", href: "#" },
-        { name: "Team", href: "#" },
-        { name: "Blog", href: "#" },
-        { name: "Careers", href: "#" },
-        { name: "Contact", href: "#" },
-      ],
-    },
-    {
-      title: "Support",
-      links: [
-        { name: "Help center", href: "#" },
-        { name: "Documentation", href: "#" },
-        { name: "Status", href: "#" },
-        { name: "Community", href: "#" },
-      ],
-    },
-    {
-      title: "Resources",
-      links: [
-        { name: "Guides", href: "#" },
-        { name: "Templates", href: "#" },
-        { name: "Sales", href: "#" },
-        { name: "Advertise", href: "#" },
-      ],
-    },
-  ],
-  copyright: (
-    <>
-      Made with{" "}
-      <HeartIcon className="inline h-3.5 w-3.5 fill-red-600 text-red-600" /> in
-      South Africa © {year} StayIn.
-    </>
-  ),
-  legalLinks: [
-    { name: "Terms and Conditions", href: "#" },
-    { name: "Privacy Policy", href: "#" },
-  ],
-}
-
-const MAX_SECTIONS = 4
-
-const Footer2 = (props: Props) => {
-  const { description, sections, copyright, legalLinks, className } = {
-    ...defaultProps,
-    ...props,
-  }
-
-  const visibleSections = (sections ?? []).slice(0, MAX_SECTIONS)
-
+const Footer2 = ({ className }: Footer2Props) => {
   return (
-    <section className={cn("w-full py-16 md:py-24", className)}>
-      <div className="w-full px-6 md:px-8">
-        <footer>
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-3 xl:grid-cols-6">
-            <div className="col-span-2 mb-8 md:col-span-3 xl:col-span-2 xl:mb-0">
-              <div className="flex items-center lg:justify-start">
-                <div>
-                  <h1 className="p-0.5 text-2xl font-bold text-primary">
-                    StayIn.
-                  </h1>
-                </div>
-              </div>
-              <p className="mt-4 text-sm font-medium text-muted-foreground">
-                {description}
-              </p>
-            </div>
-            {visibleSections.map((section, sectionIdx) => (
-              <div key={sectionIdx} className="min-w-0">
-                <h3 className="mb-4 text-sm font-semibold tracking-tight">
-                  {section.title}
-                </h3>
-                <ul className="space-y-4 text-sm text-muted-foreground">
-                  {section.links.map((link, linkIdx) => (
-                    <li
-                      key={linkIdx}
-                      className="font-medium hover:text-primary"
-                    >
-                      <a href={link.href}>{link.name}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+    <footer className={cn("w-full border-t bg-background", className)}>
+      <div className="mx-auto max-w-screen-2xl px-6 py-12 md:px-8">
+        {/* Main footer */}
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Brand */}
+          <div className="lg:col-span-2">
+            <Link to="/" className="inline-block">
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                StayIn<span className="text-foreground">.</span>
+              </h2>
+            </Link>
+
+            <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+              Finding accommodation should be simple. StayIn connects tenants
+              with properties and helps landlords manage their listings.
+            </p>
+
+            <p className="mt-4 text-xs text-muted-foreground">
+              Made with{" "}
+              <HeartIcon className="inline size-3.5 fill-red-500 text-red-500" />{" "}
+              in South Africa.
+            </p>
           </div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-8 text-xs font-medium text-muted-foreground">
-            <p>{copyright}</p>
-            <ul className="flex flex-wrap gap-4">
-              {legalLinks?.map((link, linkIdx) => (
-                <li key={linkIdx} className="underline hover:text-primary">
-                  <a href={link.href}>{link.name}</a>
-                </li>
-              ))}
+
+          {/* Explore */}
+          <div>
+            <h3 className="mb-4 text-sm font-semibold">Explore</h3>
+
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li>
+                <Link to="/" className="transition-colors hover:text-primary">
+                  Browse properties
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/sign-up"
+                  className="transition-colors hover:text-primary"
+                >
+                  Join StayIn
+                </Link>
+              </li>
             </ul>
           </div>
-        </footer>
+
+          {/* Legal */}
+          <div>
+            <h3 className="mb-4 text-sm font-semibold">Legal</h3>
+
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li>
+                <Link
+                  to="/terms"
+                  className="transition-colors hover:text-primary"
+                >
+                  Terms and Conditions
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/privacy-policy"
+                  className="transition-colors hover:text-primary"
+                >
+                  Privacy Policy (POPIA)
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/cookie-policy"
+                  className="transition-colors hover:text-primary"
+                >
+                  Cookie Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom section */}
+        <div className="mt-12 flex flex-col gap-4 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} StayIn. All rights reserved.</p>
+
+          <p>Accommodation made simpler.</p>
+        </div>
       </div>
-    </section>
+    </footer>
   )
 }
 

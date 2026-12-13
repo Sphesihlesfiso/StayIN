@@ -1,12 +1,11 @@
 import { LoginForm } from "@/components/auth/login-form"
 import { type LoginUserInput } from "../../../shared/schema/auth.schema"
 import { useAuthStore } from "@/store/useAuthStore"
-import { Loader } from "lucide-react"
 import { useNavigate } from "react-router"
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { logIn, isLoggingIn } = useAuthStore()
+  const { logIn } = useAuthStore()
   async function handleLogin(data: LoginUserInput) {
     console.log("data ", data)
     const res = await logIn(data)
@@ -14,12 +13,12 @@ export default function LoginPage() {
       navigate("/")
     }
   }
-  if (isLoggingIn) return <Loader className="size-10 animate-spin" />
+
   return (
-    <div className="flex flex-1 items-center justify-center">
-      <div className="w-full max-w-xs">
+    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
+      <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-xl sm:p-8">
         <LoginForm onSubmit={handleLogin} />
       </div>
-    </div>
+    </main>
   )
 }

@@ -17,6 +17,7 @@ import {
   createPropertySchema,
   updatePropertySchema,
 } from "@shared/schema/property.schema";
+import { success } from "zod";
 
 
 export const fetchAllProperties = asyncHandler(
@@ -34,7 +35,15 @@ export const getUniqueProperty = asyncHandler(
   },
 );
 export const getAllpropertiesByLandlord=asyncHandler(async(req:Request,res:Response)=>{
-  const id = Number(req.params.landLordId);
+  const id = req.user?.id
+  console.log(req.user)
+     if (!id) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      })
+    }
+
   const properties=await getAllbyId(id)
   res.status(200).json(successResponse(properties, "Properties found"));
 })
@@ -115,8 +124,10 @@ export const uploadProperty = asyncHandler(
     }));
 
     // 8. Get authenticated user ID
-    const userId = req.body?.user?.id; // Replace with authenticated user ID
-
+    const userId = req.user?.id; // Replace with authenticated user ID
+    if (!userId){
+      return res.status(401).json({success:false,message:"Not authorised"})
+    }
     // 9. Save property and associated images
     const newProperty = await addProperty(
       parsed.data,

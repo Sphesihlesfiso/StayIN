@@ -55,10 +55,6 @@ export const protectRoute: RequestHandler = async (
   
 
 req.user = user;
-
-
-
-next();
     next();
   } catch (error) {
     console.error("Error in protect route middleware:", error);

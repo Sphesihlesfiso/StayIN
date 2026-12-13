@@ -1,18 +1,17 @@
 "use client"
 
 import { Collapsible } from "@/components/ui/collapsible"
-import { Button } from "@/components/ui/button"
 import { LogOutIcon } from "lucide-react"
 import { toast } from "react-hot-toast"
 import { api } from "../../lib/axios_instance"
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { useAuthStore } from "@/store/useAuthStore"
+import { Link, useNavigate } from "react-router"
 
 export function NavMain({
   items,
@@ -29,45 +28,43 @@ export function NavMain({
   }[]
 }) {
   const { logOut } = useAuthStore()
+  const navigate = useNavigate()
+
   const logOutUser = async () => {
     try {
       await api.post("auth/sign-out")
+
       logOut()
-      window.location.reload()
+
+      toast.success("Successfully logged out!")
+      navigate("/sign-in", { replace: true })
     } catch (error) {
-      console.log("Error in the logOut store", error)
-      toast.error("Failed to logout!")
-    } finally {
-      toast.success("Succsefully logedout!")
+      console.error("Error logging out:", error)
+      toast.error("Failed to log out!")
     }
   }
+
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => (
-          <Collapsible
-            key={item.title}
-            // defaultOpen={item.isActive}
-            render={<SidebarMenuItem />}
-          >
+          <Collapsible key={item.title} render={<SidebarMenuItem />}>
             <SidebarMenuButton
               tooltip={item.title}
-              render={<a href={item.url} />}
+              render={<Link to={item.url} />}
             >
               {item.icon}
               <span>{item.title}</span>
             </SidebarMenuButton>
           </Collapsible>
         ))}
-        <Button
-          onClick={() => {
-            logOutUser()
-          }}
-        >
-          <LogOutIcon />
-          Log out
-        </Button>
+
+        <SidebarMenuItem>
+          <SidebarMenuButton onClick={logOutUser} tooltip="Log out">
+            <LogOutIcon />
+            <span>Log out</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
   )
