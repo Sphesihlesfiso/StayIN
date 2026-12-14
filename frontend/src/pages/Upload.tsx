@@ -6,9 +6,12 @@ import {
   type PropertyImageUpload,
 } from "../types/property/property"
 import { api } from "../lib/axios_instance"
-import axios from "axios"
+
+import { toast } from "react-hot-toast"
+import { useNavigate } from "react-router"
 
 export default function Upload() {
+  const navigate = useNavigate()
   async function handleCreate(
     data: PropertyFormValues,
     images: PropertyImageUpload[],
@@ -32,15 +35,14 @@ export default function Upload() {
     try {
       const res = await api.post("/properties", formData)
 
-      console.log("Property created:", res.data)
       return res.data.data
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error("Backend response:", error.response?.data)
-      }
-
+      toast.error("Failed to upload property!")
       console.error("Property creation failed:", error)
       throw error
+    } finally {
+      toast.success("Successfully uploaded property!")
+      navigate("/manage/properties")
     }
   }
 

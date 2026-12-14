@@ -9,6 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+
+import { getAmenityIcon, getRuleIcon } from "@/lib/property-icons"
 import { BsWhatsapp } from "react-icons/bs"
 import { nearbyPlaces } from "../assets/json-files"
 import { useState, useEffect } from "react"
@@ -19,6 +21,7 @@ import {
 import type { z } from "zod"
 import { api } from "@/lib/axios_instance"
 import { useParams } from "react-router"
+import { ShieldCheck, Sparkles } from "lucide-react"
 type propertyInput = z.infer<typeof createPropertySchema>
 type imageInput = z.infer<typeof propertyImageSchema>
 export default function Property() {
@@ -202,58 +205,105 @@ export default function Property() {
             </Card>
 
             {/* Rules */}
-            <Card>
+            {/* House rules */}
+            <Card className="shadow-sm">
               <CardHeader>
-                <CardTitle>House rules</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  House rules
+                </CardTitle>
+
                 <CardDescription>
-                  Important things to know before booking.
+                  Important guidelines to understand before moving in.
                 </CardDescription>
               </CardHeader>
 
               <CardContent>
                 {property.rules.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {property.rules.map((rule: string, index: string) => (
-                      <Badge key={index} variant="outline">
-                        {rule}
-                      </Badge>
-                    ))}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {property.rules.map((rule: string, index: number) => {
+                      const Icon = getRuleIcon(rule)
+
+                      return (
+                        <div
+                          key={`${rule}-${index}`}
+                          className="flex items-start gap-3 rounded-xl border p-4 transition-colors hover:bg-muted/50"
+                        >
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                            <Icon className="h-5 w-5 text-muted-foreground" />
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium capitalize">
+                              {rule.replaceAll("_", " ")}
+                            </p>
+
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Property guideline
+                            </p>
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No house rules specified.
-                  </p>
+                  <div className="rounded-xl bg-muted/50 p-6 text-center">
+                    <ShieldCheck className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
+
+                    <p className="text-sm text-muted-foreground">
+                      No house rules specified.
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>
 
             {/* Amenities */}
-            <Card>
+            {/* Amenities */}
+            <Card className="shadow-sm">
               <CardHeader>
-                <CardTitle>Amenities</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  Amenities
+                </CardTitle>
+
                 <CardDescription>
-                  Facilities available at this property.
+                  Facilities and features available at this property.
                 </CardDescription>
               </CardHeader>
 
               <CardContent>
                 {property.amenities.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {property.amenities.map(
-                      (amenity: string, index: string) => (
-                        <div
-                          key={index}
-                          className="rounded-lg border p-4 text-sm font-medium"
-                        >
-                          {amenity}
-                        </div>
-                      )
+                      (amenity: string, index: number) => {
+                        const Icon = getAmenityIcon(amenity)
+
+                        return (
+                          <div
+                            key={`${amenity}-${index}`}
+                            className="flex items-center gap-3 rounded-xl border p-4 transition-all hover:border-primary/40 hover:bg-muted/50"
+                          >
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                              <Icon className="h-5 w-5 text-primary" />
+                            </div>
+
+                            <span className="text-sm font-medium capitalize">
+                              {amenity.replaceAll("_", " ")}
+                            </span>
+                          </div>
+                        )
+                      }
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No amenities specified.
-                  </p>
+                  <div className="rounded-xl bg-muted/50 p-6 text-center">
+                    <Sparkles className="mx-auto mb-2 h-7 w-7 text-muted-foreground" />
+
+                    <p className="text-sm text-muted-foreground">
+                      No amenities specified.
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>

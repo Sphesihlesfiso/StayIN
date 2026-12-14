@@ -26,7 +26,7 @@ export default function ManageProperty() {
         const res = await api.get("properties/landlord")
 
         setProperties(res.data.data)
-        console.log(res.data.data)
+        console.log("properties", res.data.data)
       } catch (error) {
         console.error("Error fetching properties:", error)
         setError("Failed to load properties.")

@@ -13,6 +13,8 @@ import { Pencil, Trash2 } from "lucide-react"
 import { api } from "@/lib/axios_instance"
 import { createPropertySchema } from "../../../../shared/schema/property.schema"
 import type { z } from "zod"
+import { toast } from "react-hot-toast"
+import { useState } from "react"
 
 type Property = z.infer<typeof createPropertySchema>
 
@@ -26,13 +28,18 @@ export default function PropertyActions({
   onDelete,
 }: PropertyActionProps) {
   const navigate = useNavigate()
-
+  const [loading, setLoading] = useState<boolean>(false)
   const handleDelete = async () => {
     try {
+      setLoading(true)
       await api.delete(`properties/${property.id}`)
       onDelete(property.id)
+      toast.success("Successfully deleted property")
     } catch (error) {
-      console.error("Failed to delete property:", error)
+      toast.error("Failed to delete property:")
+      console.log(error)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -83,7 +90,7 @@ export default function PropertyActions({
 
                 <Button variant="destructive" onClick={handleDelete}>
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {loading ? "Deleting" : "Delete"}
                 </Button>
               </div>
             </div>

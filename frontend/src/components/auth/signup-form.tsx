@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
@@ -6,189 +7,336 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
-  FieldSeparator,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 
-import { useForm, Controller } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signUpUserSchema } from "../../../../shared/schema/auth.schema"
 
-// Infer TypeScript type
-type SignUpFormValues = z.infer<typeof signUpUserSchema>
+import { Link } from "react-router"
+
+import {
+  FiUser,
+  FiHome,
+  FiMail,
+  FiPhone,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+  FiArrowRight,
+} from "react-icons/fi"
+
+// Extend the existing schema with policy acknowledgement
+const signUpFormSchema = signUpUserSchema.extend({
+  agreeToPolicies: z
+    .boolean()
+    .refine(
+      (value) => value === true,
+      "You must agree to the Terms and Conditions."
+    ),
+})
+
+type SignUpFormValues = z.infer<typeof signUpFormSchema>
+type AccountValues = z.infer<typeof signUpUserSchema>
 
 interface SignUpFormProps extends Omit<
   React.ComponentProps<"form">,
   "onSubmit"
 > {
-  onSubmit: (data: SignUpFormValues) => void | Promise<void>
+  onSubmit: (data: AccountValues) => void | Promise<void>
 }
 
 export function SignUpForm({ className, onSubmit, ...props }: SignUpFormProps) {
-  const form = useForm<SignUpFormValues>({
-    resolver: zodResolver(signUpUserSchema),
+  const [showPassword, setShowPassword] = useState(false)
 
+  const form = useForm<SignUpFormValues>({
+    resolver: zodResolver(signUpFormSchema),
     defaultValues: {
       username: "",
       email: "",
       password: "",
       number: "",
       role: "TENANT",
+      agreeToPolicies: false,
     },
   })
 
+  const handleFormSubmit = async (values: SignUpFormValues) => {
+    const { agreeToPolicies, ...accountData } = values
+
+    // Only send account fields to your backend
+    await onSubmit(accountData)
+  }
+
   return (
     <form
-      className={cn("flex flex-col gap-6", className)}
-      onSubmit={form.handleSubmit(onSubmit)}
+      className={cn("flex flex-col gap-4", className)}
+      onSubmit={form.handleSubmit(handleFormSubmit)}
       {...props}
     >
-      <FieldGroup>
+      <FieldGroup className="gap-3">
         {/* Heading */}
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Create your StayIn account</h1>
+        <div className="mb-1 flex flex-col items-center gap-1 text-center">
+          <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <FiUser className="h-5 w-5" />
+          </div>
 
-          <p className="text-sm text-balance text-muted-foreground">
-            Enter your details below to get started.
+          <h1 className="text-2xl font-bold tracking-tight">Join StayIn</h1>
+
+          <p className="text-sm text-muted-foreground">
+            Find your next home or list your property.
           </p>
         </div>
 
-        {/* Username */}
+        {/* Role selection */}
         <Field>
-          <FieldLabel htmlFor="username">Name</FieldLabel>
-
-          <Input
-            id="username"
-            placeholder="Enter your name"
-            {...form.register("username")}
-            aria-invalid={!!form.formState.errors.username}
-          />
-
-          {form.formState.errors.username && (
-            <FieldDescription className="text-destructive">
-              {form.formState.errors.username.message}
-            </FieldDescription>
-          )}
-        </Field>
-
-        {/* Email */}
-        <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-
-          <Input
-            id="email"
-            type="email"
-            placeholder="m@example.com"
-            {...form.register("email")}
-            aria-invalid={!!form.formState.errors.email}
-          />
-
-          {form.formState.errors.email && (
-            <FieldDescription className="text-destructive">
-              {form.formState.errors.email.message}
-            </FieldDescription>
-          )}
-        </Field>
-
-        {/* WhatsApp Number */}
-        <Field>
-          <FieldLabel htmlFor="number">WhatsApp Number</FieldLabel>
-
-          <Input
-            id="number"
-            type="tel"
-            placeholder="e.g. 27821234567"
-            {...form.register("number")}
-            aria-invalid={!!form.formState.errors.number}
-          />
-
-          {form.formState.errors.number && (
-            <FieldDescription className="text-destructive">
-              {form.formState.errors.number.message}
-            </FieldDescription>
-          )}
-        </Field>
-
-        {/* Password */}
-        <Field>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
-
-          <Input
-            id="password"
-            type="password"
-            placeholder="Create a password"
-            {...form.register("password")}
-            aria-invalid={!!form.formState.errors.password}
-          />
-
-          {form.formState.errors.password && (
-            <FieldDescription className="text-destructive">
-              {form.formState.errors.password.message}
-            </FieldDescription>
-          )}
-        </Field>
-
-        {/* Role */}
-        <Field>
-          <FieldLabel htmlFor="role">I want to join as</FieldLabel>
+          <FieldLabel>How would you like to use StayIn?</FieldLabel>
 
           <Controller
             name="role"
             control={form.control}
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="role">
-                  <SelectValue placeholder="Select your role" />
-                </SelectTrigger>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => field.onChange("TENANT")}
+                  aria-pressed={field.value === "TENANT"}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg border p-3 text-left transition-colors",
+                    field.value === "TENANT"
+                      ? "border-primary bg-primary/5 ring-1 ring-primary"
+                      : "border-input hover:bg-muted"
+                  )}
+                >
+                  <FiUser className="h-5 w-5 shrink-0 text-primary" />
 
-                <SelectContent>
-                  <SelectItem value="TENANT">Tenant</SelectItem>
+                  <div>
+                    <p className="text-sm font-semibold">Tenant</p>
+                    <p className="text-xs text-muted-foreground">
+                      Find accommodation
+                    </p>
+                  </div>
+                </button>
 
-                  <SelectItem value="LANDLORD">Landlord</SelectItem>
-                </SelectContent>
-              </Select>
+                <button
+                  type="button"
+                  onClick={() => field.onChange("LANDLORD")}
+                  aria-pressed={field.value === "LANDLORD"}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg border p-3 text-left transition-colors",
+                    field.value === "LANDLORD"
+                      ? "border-primary bg-primary/5 ring-1 ring-primary"
+                      : "border-input hover:bg-muted"
+                  )}
+                >
+                  <FiHome className="h-5 w-5 shrink-0 text-primary" />
+
+                  <div>
+                    <p className="text-sm font-semibold">Landlord</p>
+                    <p className="text-xs text-muted-foreground">
+                      List your property
+                    </p>
+                  </div>
+                </button>
+              </div>
             )}
           />
+
+          {form.formState.errors.role && (
+            <FieldDescription className="text-destructive">
+              {form.formState.errors.role.message}
+            </FieldDescription>
+          )}
+        </Field>
+
+        {/* Name and email */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="username">Full name</FieldLabel>
+
+            <div className="relative">
+              <FiUser className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <Input
+                id="username"
+                placeholder="Your full name"
+                className="h-10 pl-9"
+                {...form.register("username")}
+                aria-invalid={!!form.formState.errors.username}
+              />
+            </div>
+
+            {form.formState.errors.username && (
+              <FieldDescription className="text-destructive">
+                {form.formState.errors.username.message}
+              </FieldDescription>
+            )}
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="email">Email address</FieldLabel>
+
+            <div className="relative">
+              <FiMail className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <Input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                className="h-10 pl-9"
+                {...form.register("email")}
+                aria-invalid={!!form.formState.errors.email}
+              />
+            </div>
+
+            {form.formState.errors.email && (
+              <FieldDescription className="text-destructive">
+                {form.formState.errors.email.message}
+              </FieldDescription>
+            )}
+          </Field>
+        </div>
+
+        {/* WhatsApp and password */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="number">WhatsApp number</FieldLabel>
+
+            <div className="relative">
+              <FiPhone className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <Input
+                id="number"
+                type="tel"
+                placeholder="27821234567"
+                className="h-10 pl-9"
+                {...form.register("number")}
+                aria-invalid={!!form.formState.errors.number}
+              />
+            </div>
+
+            {form.formState.errors.number && (
+              <FieldDescription className="text-destructive">
+                {form.formState.errors.number.message}
+              </FieldDescription>
+            )}
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+
+            <div className="relative">
+              <FiLock className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Create a password"
+                className="h-10 pr-10 pl-9"
+                {...form.register("password")}
+                aria-invalid={!!form.formState.errors.password}
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <FiEyeOff className="h-4 w-4" />
+                ) : (
+                  <FiEye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+
+            {form.formState.errors.password && (
+              <FieldDescription className="text-destructive">
+                {form.formState.errors.password.message}
+              </FieldDescription>
+            )}
+          </Field>
+        </div>
+
+        {/* Terms and policies */}
+        <Field>
+          <div className="flex items-start gap-2">
+            <input
+              id="agreeToPolicies"
+              type="checkbox"
+              className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-primary"
+              {...form.register("agreeToPolicies")}
+              aria-invalid={!!form.formState.errors.agreeToPolicies}
+            />
+
+            <label
+              htmlFor="agreeToPolicies"
+              className="text-xs leading-relaxed text-muted-foreground"
+            >
+              I agree to the{" "}
+              <Link
+                to="/terms"
+                target="_blank"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                Terms and Conditions
+              </Link>{" "}
+              and acknowledge the{" "}
+              <Link
+                to="/privacy-policy"
+                target="_blank"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                Privacy Policy
+              </Link>{" "}
+              and{" "}
+              <Link
+                to="/cookie-policy"
+                target="_blank"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                Cookie Policy
+              </Link>
+              .
+            </label>
+          </div>
+
+          {form.formState.errors.agreeToPolicies && (
+            <FieldDescription className="text-destructive">
+              {form.formState.errors.agreeToPolicies.message}
+            </FieldDescription>
+          )}
         </Field>
 
         {/* Submit */}
-        <Field>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting
-              ? "Creating account..."
-              : "Create account"}
-          </Button>
-        </Field>
+        <Button
+          type="submit"
+          className="mt-1 h-10 w-full"
+          disabled={form.formState.isSubmitting}
+        >
+          {form.formState.isSubmitting ? (
+            "Creating your account..."
+          ) : (
+            <>
+              Create account
+              <FiArrowRight className="ml-2 h-4 w-4" />
+            </>
+          )}
+        </Button>
 
-        <FieldSeparator>Or continue with</FieldSeparator>
-
-        {/* GitHub */}
-        <Field>
-          <Button variant="outline" type="button">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-              <path
-                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
-                fill="currentColor"
-              />
-            </svg>
-            Sign up with GitHub
-          </Button>
-
-          <FieldDescription className="text-center">
-            Already have an account?{" "}
-            <a href="/sign-in" className="underline underline-offset-4">
-              Sign in
-            </a>
-          </FieldDescription>
-        </Field>
+        {/* Login navigation */}
+        <FieldDescription className="text-center">
+          Already have an account?{" "}
+          <Link
+            to="/sign-in"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Sign in
+          </Link>
+        </FieldDescription>
       </FieldGroup>
     </form>
   )

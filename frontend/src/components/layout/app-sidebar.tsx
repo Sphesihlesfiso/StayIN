@@ -14,7 +14,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const navItems: NavItem[] = [
     {
       title: "Manage Properties",
-      url: `/manage/${authUser?.id}/properties`,
+      url: `/manage/properties`,
       icon: <ListCheck />,
       roles: ["LANDLORD"],
     },

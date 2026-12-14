@@ -8,6 +8,7 @@ import {
   type PropertyImageUpload,
 } from "../types/property/property"
 import { api } from "../lib/axios_instance"
+import { toast } from "react-hot-toast"
 
 interface PropertyImageItem {
   id: number
@@ -48,10 +49,11 @@ export default function EditProperty() {
         const res = await api.get(`/properties/${id}`)
 
         setProperty(res.data.data)
+
         // setProperties(res.data.data)
       } catch (error) {
         console.error("Error fetching properties:", error)
-        setError("Failed to load properties.")
+        toast.error("Failed to load property details.")
       } finally {
         setLoading(false)
       }
@@ -102,37 +104,42 @@ export default function EditProperty() {
       caption: string
     }[]
   ) {
-    const formData = new FormData()
+    try {
+      const formData = new FormData()
 
-    formData.append("data", JSON.stringify(data))
+      formData.append("data", JSON.stringify(data))
 
-    images.forEach((image) => {
-      formData.append("images", image.file)
-    })
+      images.forEach((image) => {
+        formData.append("images", image.file)
+      })
 
-    formData.append(
-      "imageCaptions",
-      JSON.stringify(images.map((image) => image.caption))
-    )
+      formData.append(
+        "imageCaptions",
+        JSON.stringify(images.map((image) => image.caption))
+      )
 
-    formData.append("removedImages", JSON.stringify(removedImages))
+      formData.append("removedImages", JSON.stringify(removedImages))
 
-    formData.append(
-      "updatedImageCaptions",
-      JSON.stringify(updatedImageCaptions)
-    )
-    console.log("Updated image captions:", updatedImageCaptions)
+      formData.append(
+        "updatedImageCaptions",
+        JSON.stringify(updatedImageCaptions)
+      )
+      console.log("Updated image captions:", updatedImageCaptions)
 
-    console.log(
-      "FormData contents:",
-      Array.from(formData.entries()).map(([key, value]) => [
-        key,
-        value instanceof File ? value.name : value,
-      ])
-    )
-    const res = await api.patch(`/properties/${id}`, formData)
-
-    return res.data.data
+      console.log(
+        "FormData contents:",
+        Array.from(formData.entries()).map(([key, value]) => [
+          key,
+          value instanceof File ? value.name : value,
+        ])
+      )
+      const res = await api.patch(`/properties/${id}`, formData)
+      toast.success("Updated property.")
+      return res.data.data
+    } catch (error) {
+      console.log(error)
+      toast.error("Failed to update property.")
+    }
   }
   if (loading) {
     return (

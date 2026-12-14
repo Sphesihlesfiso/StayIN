@@ -12,12 +12,13 @@ import Upload from "./pages/Upload"
 import LoginPage from "./pages/Sign-in"
 import SignupPage from "./pages/Sign-up"
 import ManageProperty from "./pages/Manange"
-
+import Profile from "@/pages/Profile"
 import { useAuthStore } from "./store/useAuthStore"
 import { CookieConsent } from "./components/legal/cookie-consent"
 import PrivacyPolicy from "./components/legal/PrivacyPolicy"
 import CookiePolicy from "./pages/CookiePolicy"
 import Terms from "./pages/Terms"
+import ForgotPassword from "./pages/Forgot-password"
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { authUser } = useAuthStore()
 
@@ -47,6 +48,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/sign-in" element={<LoginPage />} />
       <Route path="/sign-up" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/cookie-policy" element={<CookiePolicy />} />
@@ -55,10 +57,19 @@ function AppRoutes() {
         <Route path="/properties/:id" element={<Property />} />
 
         <Route
-          path="/landlord/properties/:propertyId"
+          path="/landlord/properties/:id"
           element={
             <ProtectedRoute>
               <EditProperty />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
             </ProtectedRoute>
           }
         />
@@ -73,7 +84,7 @@ function AppRoutes() {
         />
 
         <Route
-          path="/manage/:landlordId/properties"
+          path="/manage/properties"
           element={
             <ProtectedRoute>
               <ManageProperty />
