@@ -12,7 +12,7 @@ import {
 
 import { getAmenityIcon, getRuleIcon } from "@/lib/property-icons"
 import { BsWhatsapp } from "react-icons/bs"
-import { nearbyPlaces } from "../assets/json-files"
+
 import { useState, useEffect } from "react"
 import {
   createPropertySchema,
@@ -22,11 +22,19 @@ import type { z } from "zod"
 import { api } from "@/lib/axios_instance"
 import { useParams } from "react-router"
 import { ShieldCheck, Sparkles } from "lucide-react"
+import { NearbyPlacesCard } from "@/components/property/nearby-places-card"
+
 type propertyInput = z.infer<typeof createPropertySchema>
+type PropertyDetails = propertyInput & {
+  id: number
+  landlordId: number
+  images: imageInput[]
+}
+
 type imageInput = z.infer<typeof propertyImageSchema>
 export default function Property() {
   const [loading, setLoading] = useState(false)
-  const [property, setProperty] = useState<propertyInput>(null)
+  const [property, setProperty] = useState<PropertyDetails | null>(null)
   const [images, setImages] = useState<imageInput[]>([])
   const { id } = useParams()
 
@@ -309,31 +317,10 @@ export default function Property() {
             </Card>
 
             {/* Nearby places */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Nearby places</CardTitle>
-                <CardDescription>
-                  Explore places around this property.
-                </CardDescription>
-              </CardHeader>
 
-              <CardContent>
-                <div className="space-y-4">
-                  {nearbyPlaces.map((place) => (
-                    <div
-                      key={place}
-                      className="flex items-center justify-between border-b pb-3 last:border-0"
-                    >
-                      <span className="text-sm font-medium">{place}</span>
-
-                      <span className="text-sm text-muted-foreground">
-                        Nearby
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            <section className="space-y-3">
+              <NearbyPlacesCard places={property.nearbyPlaces ?? []} />
+            </section>
           </div>
 
           {/* RIGHT COLUMN: PRICING */}

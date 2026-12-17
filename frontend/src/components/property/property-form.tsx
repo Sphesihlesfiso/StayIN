@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 // import { z } from "zod"
+import { Plus, Trash2 } from "lucide-react"
 
 import {
   Upload,
@@ -49,6 +50,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { provinces, ruleOptions, amenityOptions } from "../../assets/json-files"
+import { NEARBY_PLACE_TYPES } from "../../../../shared/schema/nearbyPlace.schema"
+
 import {
   type PropertyFormValues,
   type PropertyImageUpload,
@@ -57,6 +60,7 @@ import {
   createPropertySchema,
   PROPERTY_TYPES,
   GENDER_TYPES,
+  propertyFormSchema,
 } from "../../../../shared/schema/property.schema"
 
 // -----------------------------
@@ -110,6 +114,7 @@ const defaultFormValues: PropertyFormValues = {
   nsfasAccredited: false,
   amenities: [],
   rules: [],
+  nearbyPlaces: [],
   parking: false,
   furnished: false,
   availableFrom: "",
@@ -127,11 +132,19 @@ export default function PropertyForm({
   onSave,
 }: PropertyFormProps) {
   const form = useForm<PropertyFormValues>({
-    resolver: zodResolver(createPropertySchema) as never,
+    resolver: zodResolver(propertyFormSchema) as never,
     defaultValues: {
       ...defaultFormValues,
       ...initialData,
     },
+  })
+  const {
+    fields: nearbyPlaceFields,
+    append: appendNearbyPlace,
+    remove: removeNearbyPlace,
+  } = useFieldArray({
+    control: form.control,
+    name: "nearbyPlaces",
   })
   const [existingImageCaptionEdits, setExistingImageCaptionEdits] = useState<
     Record<string, string>
@@ -447,6 +460,140 @@ export default function PropertyForm({
                 />
               ))}
             </FieldGroup>
+          </CardContent>
+        </Card>
+
+        {/* NEARBY PLACES */}
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <MapPin className="h-5 w-5" />
+              <CardTitle>Nearby places</CardTitle>
+            </div>
+
+            <CardDescription>
+              Help prospective tenants discover important places around your
+              accommodation.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-5">
+            {nearbyPlaceFields.map((place, index) => (
+              <div key={place.id} className="space-y-4 rounded-xl border p-4">
+                <div className="flex items-center justify-between">
+                  <p className="font-medium">Nearby place {index + 1}</p>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeNearbyPlace(index)}
+                    aria-label={`Remove nearby place ${index + 1}`}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+
+                <FieldGroup className="grid gap-4 sm:grid-cols-2">
+                  {/* Place name */}
+                  <Controller
+                    control={form.control}
+                    name={`nearbyPlaces.${index}.name`}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel>Place name</FieldLabel>
+
+                        <Input
+                          {...field}
+                          placeholder="e.g. Stellenbosch University"
+                          aria-invalid={fieldState.invalid}
+                        />
+
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+
+                  {/* Category */}
+                  <Controller
+                    control={form.control}
+                    name={`nearbyPlaces.${index}.type`}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel>Category</FieldLabel>
+
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger aria-invalid={fieldState.invalid}>
+                            <SelectValue placeholder="Select category" />
+                          </SelectTrigger>
+
+                          <SelectContent>
+                            {NEARBY_PLACE_TYPES.map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {type.replaceAll("_", " ")}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+
+                  {/* Distance */}
+                  <Controller
+                    control={form.control}
+                    name={`nearbyPlaces.${index}.distance`}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel>Distance (km)</FieldLabel>
+
+                        <Input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          placeholder="e.g. 1.5"
+                          value={field.value ?? ""}
+                          onChange={(event) => {
+                            const value = event.target.value
+
+                            field.onChange(value === "" ? null : Number(value))
+                          }}
+                          aria-invalid={fieldState.invalid}
+                        />
+
+                        <FieldDescription>
+                          Leave blank if you don't know the distance.
+                        </FieldDescription>
+
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+                </FieldGroup>
+              </div>
+            ))}
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() =>
+                appendNearbyPlace({
+                  name: "",
+                  type: "OTHER",
+                  distance: null,
+                })
+              }
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add nearby place
+            </Button>
           </CardContent>
         </Card>
 

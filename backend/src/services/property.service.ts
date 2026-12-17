@@ -24,13 +24,13 @@ export const getAllProperties = async () => {
 };
 export const getAllbyId =async(id:number)=>{
   try {
-    return await prisma.property.findMany({where:{landlordId:id},include:{images:true}})
+    return await prisma.property.findMany({where:{landlordId:id},include:{images:true,nearbyPlaces:true}})
   } catch (error) {
     throw handlePrismaError(error);
   }
 }
 export const getPropertyById = async (id: number) => {
-  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true}});
+  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true,nearbyPlaces:true}});
   if (!property) throw new AppError("Property not found", 404);
   return property;
 };
@@ -46,7 +46,11 @@ export const addProperty = async (
   images: PropertyImage[]
 ) => {
   try {
-    const { availableFrom, ...rest } = data;
+    const {
+      availableFrom,
+      nearbyPlaces = [],
+      ...rest
+    } = data
 
     return await prisma.property.create({
       data: {
@@ -60,15 +64,20 @@ export const addProperty = async (
         images: {
           create: images,
         },
+
+        nearbyPlaces: {
+          create: nearbyPlaces,
+        },
       },
       include: {
         images: true,
+        nearbyPlaces: true,
       },
-    });
+    })
   } catch (error) {
-    throw handlePrismaError(error);
+    throw handlePrismaError(error)
   }
-};
+}
 export const deletePropertyById = async (id: number) => {
   try {
     // Find property and its images
@@ -118,8 +127,8 @@ export const updateProperty = async (
   removedImages: string[],
   imageCaptions: string[],
   updatedImageCaptions: {
-    publicId: string;
-    caption: string;
+    publicId: string
+    caption: string
   }[]
 ) => {
   // 1. Find property and check ownership
@@ -130,110 +139,190 @@ export const updateProperty = async (
         select: { publicId: true },
       },
     },
-  });
+  })
 
   if (!property) {
-    throw new AppError("Property not found", 404);
+    throw new AppError("Property not found", 404)
   }
 
   if (property.landlordId !== userId) {
-    throw new AppError("You are not authorized to update this property", 403);
+    throw new AppError("You are not authorized to update this property", 403)
   }
 
-  // 2. Make sure requested image removals belong to this property
-  const existingPublicIds = property.images.map((image) => image.publicId);
+  // 2. Validate image removals
+  const existingPublicIds = property.images.map(
+    (image) => image.publicId
+  )
 
   const invalidImages = removedImages.filter(
     (publicId) => !existingPublicIds.includes(publicId)
-  );
+  )
 
   if (invalidImages.length > 0) {
-    throw new AppError("One or more images do not belong to this property", 400);
+    throw new AppError(
+      "One or more images do not belong to this property",
+      400
+    )
   }
-const invalidCaptionImages = updatedImageCaptions.filter(
-  (image) =>
-    !existingPublicIds.includes(image.publicId) ||
-    removedImages.includes(image.publicId)
-);
 
-if (invalidCaptionImages.length > 0) {
-  throw new AppError(
-    "One or more images do not belong to this property or have been removed",
-    400
-  );
-}
-  // 3. Upload new images
-  const uploadedImages = await Promise.all(
-    newFiles.map(async (file,index) => {
-      const result = await uploadImage(file.buffer);
+  // 3. Validate image caption updates
+  const invalidCaptionImages = updatedImageCaptions.filter(
+    (image) =>
+      !existingPublicIds.includes(image.publicId) ||
+      removedImages.includes(image.publicId)
+  )
 
-      return {
-        url: result.secure_url,
-        publicId: result.public_id,
-        caption: imageCaptions[index],
-      };
-    })
-  );
+  if (invalidCaptionImages.length > 0) {
+    throw new AppError(
+      "One or more images do not belong to this property or have been removed",
+      400
+    )
+  }
 
-  // 4. Update property and image records
-   // 4. Update existing image captions and property records
-try {
-  const { availableFrom, ...rest } = data;
+  // 4. Upload new images to Cloudinary
+  const uploadedImages: PropertyImage[] = []
 
-  const updatedProperty = await prisma.$transaction(async (tx) => {
+  try {
+    const results = await Promise.all(
+      newFiles.map(async (file, index) => {
+        const result = await uploadImage(file.buffer)
 
-    // Update captions of existing images
-    for (const image of updatedImageCaptions) {
-      await tx.image.update({
-        where: {
-          publicId: image.publicId,
-        },
+        return {
+          url: result.secure_url,
+          publicId: result.public_id,
+          caption: imageCaptions[index],
+        }
+      })
+    )
+
+    uploadedImages.push(...results)
+
+    // 5. Update property, images and nearby places in one transaction
+    const { availableFrom, nearbyPlaces, ...rest } = data
+
+    const updatedProperty = await prisma.$transaction(async (tx) => {
+
+      // Update existing image captions
+      for (const image of updatedImageCaptions) {
+        await tx.image.update({
+          where: {
+            publicId: image.publicId,
+          },
+          data: {
+            caption: image.caption,
+          },
+        })
+      }
+
+      // Synchronise nearby places only when provided
+      if (nearbyPlaces !== undefined) {
+        const existingPlaces = await tx.nearbyPlace.findMany({
+          where: { propertyId: id },
+        })
+
+        const submittedIds = nearbyPlaces
+          .filter((place) => place.id !== undefined)
+          .map((place) => place.id!)
+
+        // Prevent duplicate IDs in the submitted array
+        if (new Set(submittedIds).size !== submittedIds.length) {
+          throw new AppError(
+            "Duplicate nearby place IDs were submitted",
+            400
+          )
+        }
+
+        // Verify that all submitted IDs belong to this property
+        const existingIds = existingPlaces.map((place) => place.id)
+
+        const invalidPlaceIds = submittedIds.filter(
+          (placeId) => !existingIds.includes(placeId)
+        )
+
+        if (invalidPlaceIds.length > 0) {
+          throw new AppError(
+            "One or more nearby places do not belong to this property",
+            400
+          )
+        }
+
+        // Delete places omitted from the submitted array
+        const placesToDelete = existingPlaces
+          .filter((place) => !submittedIds.includes(place.id))
+          .map((place) => place.id)
+
+        if (placesToDelete.length > 0) {
+          await tx.nearbyPlace.deleteMany({
+            where: {
+              id: { in: placesToDelete },
+              propertyId: id,
+            },
+          })
+        }
+
+        // Update existing places and create new ones
+        for (const place of nearbyPlaces) {
+          const { id: placeId, ...placeData } = place
+
+          if (placeId !== undefined) {
+            await tx.nearbyPlace.update({
+              where: {
+                id: placeId,
+              },
+              data: placeData,
+            })
+          } else {
+            await tx.nearbyPlace.create({
+              data: {
+                ...placeData,
+                propertyId: id,
+              },
+            })
+          }
+        }
+      }
+
+      // Update property and images
+      return await tx.property.update({
+        where: { id },
         data: {
-          caption: image.caption,
-        },
-      });
-    }
+          ...rest,
 
-    // Update property, create new images and remove selected images
-    return await tx.property.update({
-      where: { id },
-      data: {
-        ...rest,
+          ...(availableFrom !== undefined && {
+            availableFrom: new Date(availableFrom),
+          }),
 
-        ...(availableFrom !== undefined && {
-          availableFrom: new Date(availableFrom),
-        }),
-
-        images: {
-          create: uploadedImages,
-          deleteMany: {
-            publicId: { in: removedImages },
+          images: {
+            create: uploadedImages,
+            deleteMany: {
+              publicId: { in: removedImages },
+            },
           },
         },
-      },
-      include: {
-        images: true,
-      },
-    });
-  });
+        include: {
+          images: true,
+          nearbyPlaces: true,
+        },
+      })
+    })
 
-  // 5. Delete removed images from Cloudinary
-  await Promise.allSettled(
-    removedImages.map((publicId) =>
-      cloudinary.uploader.destroy(publicId)
+    // 6. Delete removed images from Cloudinary after DB transaction succeeds
+    await Promise.allSettled(
+      removedImages.map((publicId) =>
+        cloudinary.uploader.destroy(publicId)
+      )
     )
-  );
 
-  return updatedProperty;
+    return updatedProperty
 
-} catch (error) {
-  // Clean up newly uploaded Cloudinary assets if database update fails
-  await Promise.allSettled(
-    uploadedImages.map((image) =>
-      cloudinary.uploader.destroy(image.publicId)
+  } catch (error) {
+    // Clean up newly uploaded Cloudinary assets if DB update fails
+    await Promise.allSettled(
+      uploadedImages.map((image) =>
+        cloudinary.uploader.destroy(image.publicId)
+      )
     )
-  );
 
-  throw handlePrismaError(error);
+    throw handlePrismaError(error)
+  }
 }
-};

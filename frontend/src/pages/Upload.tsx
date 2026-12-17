@@ -21,12 +21,10 @@ export default function Upload() {
 
     formData.append("data", JSON.stringify(data))
 
-    // Append the actual files
     images.forEach((image) => {
       formData.append("images", image.file)
     })
 
-    // Append captions in the same order as the files
     formData.append(
       "imageCaptions",
       JSON.stringify(images.map((image) => image.caption))
@@ -35,14 +33,14 @@ export default function Upload() {
     try {
       const res = await api.post("/properties", formData)
 
+      toast.success("Successfully uploaded property!")
+      navigate("/manage/properties")
+
       return res.data.data
     } catch (error) {
       toast.error("Failed to upload property!")
       console.error("Property creation failed:", error)
       throw error
-    } finally {
-      toast.success("Successfully uploaded property!")
-      navigate("/manage/properties")
     }
   }
 

@@ -17,5 +17,5 @@ router.post(
   uploadProperty
 );
 router.delete("/:id",checkParams(),deleteProperty)
-router.patch("/:id",checkParams(),  upload.array("images", 5),updatePropertyById)
+router.patch("/:id",checkParams(), protectRoute, upload.array("images", 5),updatePropertyById)
 export default router;

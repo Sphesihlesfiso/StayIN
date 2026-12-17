@@ -294,8 +294,9 @@ try {
 }
 
     // 7. Get authenticated user ID
-    const userId = req.body?.user?.id;
+    const userId = req.user?.id;
 
+    if (!userId) return
     // 8. Update property
     
     const updatedProperty = await updateProperty(

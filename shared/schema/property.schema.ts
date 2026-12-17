@@ -1,4 +1,6 @@
 import {z} from "zod"
+import { createNearbyPlaceSchema } from './nearbyPlace.schema';
+
 export const PROPERTY_TYPES = [
   "Single_room",
   "Sharing_room",
@@ -73,7 +75,7 @@ export const createPropertySchema =  z.object({
 
   availableFrom: z.string().min(1, "Select an availability date"),
   genderPreferences :z.enum(["Male","Female","Mixed","Non_binary"]),
- 
+  nearbyPlaces: z.array(createNearbyPlaceSchema).default([]),
 })
 export const propertyImageSchema = z.object({
   id: z.number(),
@@ -90,7 +92,23 @@ export const propertySchema = createPropertySchema.extend({
   updatedAt: z.string().optional(),
 });
 export type Property = z.infer<typeof propertySchema>;
-export const updatePropertySchema = createPropertySchema.partial();
+export const updatePropertySchema = createPropertySchema
+  .partial()
+  .extend({
+    nearbyPlaces: z.array(
+      createNearbyPlaceSchema.extend({
+        id: z.number().int().positive().optional(),
+      })
+    ).optional(),
+  })
 
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;
 export type UpdatePropertyInput = z.infer<typeof updatePropertySchema>;
+export const propertyFormSchema = createPropertySchema.extend({
+  nearbyPlaces: z.array(
+    createNearbyPlaceSchema.extend({
+      id: z.number().int().positive().optional(),
+    })
+  ).default([]),
+})
+export type PropertyFormValues = z.infer<typeof propertyFormSchema>

@@ -9,6 +9,7 @@ import {
 } from "../types/property/property"
 import { api } from "../lib/axios_instance"
 import { toast } from "react-hot-toast"
+import type { NearbyPlace } from "../../../shared/schema/nearbyPlace.schema"
 
 interface PropertyImageItem {
   id: number
@@ -18,10 +19,10 @@ interface PropertyImageItem {
 }
 
 export type EditableProperty = Partial<PropertyFormValues> & {
-  id: string
+  id: number
   images?: PropertyImageItem[] | null
+  nearbyPlaces?: NearbyPlace[]
 }
-
 function toDateInputValue(value?: string | Date | null): string {
   if (!value) return ""
   const date = typeof value === "string" ? new Date(value) : value
@@ -87,6 +88,12 @@ export default function EditProperty() {
       parking: property.parking ?? false,
       furnished: property.furnished ?? false,
       availableFrom: toDateInputValue(property.availableFrom),
+      nearbyPlaces: (property.nearbyPlaces ?? []).map((place: NearbyPlace) => ({
+        id: place.id,
+        name: place.name,
+        type: place.type,
+        distance: place.distance,
+      })),
     }
   }, [property])
 
@@ -137,7 +144,7 @@ export default function EditProperty() {
       toast.success("Updated property.")
       return res.data.data
     } catch (error) {
-      console.log(error)
+      console.error("Property update failed:", error)
       toast.error("Failed to update property.")
     }
   }
