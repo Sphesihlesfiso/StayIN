@@ -1,14 +1,19 @@
-import { Router } from "express";
-import { checkParams } from '../middleware/validatingInput';
+import { Router } from "express"
+
 import {
   deleteUserAccount,
   getUserInfo,
   updateUserInfo,
-} from "../controller/user.contoller";
-import { protectRoute } from "../middleware/protectRoute";
+  changePassword,
+} from "../controller/user.contoller"
 
-const router = Router();
-router.get("/:id",checkParams(),protectRoute, getUserInfo);
-router.delete("/:id", checkParams(),protectRoute,deleteUserAccount);
-router.patch("/:id", checkParams(),protectRoute,updateUserInfo);
-export default router;
+import { protectRoute } from "../middleware/protectRoute"
+
+const router = Router()
+
+router.get("/me", protectRoute, getUserInfo)
+router.patch("/me", protectRoute, updateUserInfo)
+router.patch("/me/password", protectRoute, changePassword)
+router.delete("/me", protectRoute, deleteUserAccount)
+
+export default router

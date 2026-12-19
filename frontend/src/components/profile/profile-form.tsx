@@ -6,6 +6,8 @@ import type { User } from "@/store/types/authTypes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { updateUserProfile } from "@/services/user.service"
+import { toast } from "react-hot-toast"
 
 const profileSchema = z.object({
   username: z.string().min(4, "Username must be at least 4 characters"),
@@ -31,12 +33,22 @@ export function ProfileForm({ user, onUserUpdated }: ProfileFormProps) {
   })
 
   const onSubmit = async (data: ProfileFormValues) => {
-    // Temporary local update. We'll connect the API later.
-    onUserUpdated({
-      ...user,
-      ...data,
-      number: Number(data.number),
-    })
+    try {
+      const updatedUser = await updateUserProfile(data)
+
+      onUserUpdated(updatedUser)
+
+      form.reset({
+        username: updatedUser.username,
+        email: updatedUser.email,
+        number: updatedUser.number ?? "",
+      })
+
+      toast.success("Profile updated successfully.")
+    } catch (error) {
+      console.error("Profile update failed:", error)
+      toast.error("Failed to update your profile.")
+    }
   }
 
   return (

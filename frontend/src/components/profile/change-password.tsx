@@ -7,6 +7,7 @@ import { Eye, EyeOff, Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { changePassword } from "@/services/user.service"
 
 const passwordSchema = z
   .object({
@@ -35,7 +36,7 @@ export function ChangePasswordForm() {
 
   const onSubmit = async (data: PasswordFormValues) => {
     console.log("Password change:", data)
-
+    changePassword(data)
     // We'll connect this to the backend later.
     form.reset()
   }

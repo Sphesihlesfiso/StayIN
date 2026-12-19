@@ -1,15 +1,18 @@
 import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
-import { deleteUser, forgotPassword, getUser } from "../services/user.service";
+import { deleteUser, getUser, changeUserPassword } from '../services/user.service';
 import { updateUser } from "../services/user.service";
 import { successResponse, validationError, errorResponse } from '../utils/apiResponce';
 import { updateUserSchema } from "@shared/schema/user.schema";
 import { json } from "zod";
+import { generateWebTokens } from "../utils/generateTokens";
+import { changePasswordSchema } from '../../../shared/schema/user.schema';
 
 
 export const deleteUserAccount = asyncHandler(
   async (req: Request, res: Response) => {
-    const id = Number(req.params.id);
+    const id = req?.user?.id
+    if (!id) return
     try {
       await deleteUser(id);
       res.status(204).send();
@@ -21,28 +24,34 @@ export const deleteUserAccount = asyncHandler(
 );
 
 export const updateUserInfo = asyncHandler(
-
   async (req: Request, res: Response) => {
-    try {
-   
-        const parsed = updateUserSchema.safeParse(req.body);
-        const id = Number(req.params.id);
-        if (!parsed.success) {
-          return res.status(400).json(validationError(parsed.error.issues));
-        }   
+    const id = req.user?.id
 
-        const updatedUser =await updateUser(id, parsed.data);
-        
-        res.status(200).json(successResponse(updatedUser, "Updated user info."));
-    } catch (error) {
-      res.status(400),json(errorResponse("Failed to updated user details."))
+    if (!id) {
+      return res.status(401).json(
+        errorResponse("Unauthorized. Please log in.")
+      )
     }
-    
-  },
-);
+
+    const parsed = updateUserSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const updatedUser = await updateUser(id, parsed.data)
+
+    return res.status(200).json(
+      successResponse(updatedUser, "Updated user information successfully.")
+    )
+  }
+)
 export const getUserInfo = asyncHandler(async (req: Request, res: Response) => {
   try {
-    const id = Number(req.params.id);
+    const id = req?.user?.id
+    if (!id) return
     const user = await getUser(id);
     res.status(200).json(successResponse(user, "User details."));
   } catch (error) {
@@ -50,26 +59,35 @@ export const getUserInfo = asyncHandler(async (req: Request, res: Response) => {
   }
  
 });
-export const resertPassword = asyncHandler(async(req:Request,res:Response)=>{
+export const changePassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id
 
-  try {
-    const {email,newPassword}=req.body
+    if (!userId) {
+      return res.status(401).json(
+        errorResponse("Unauthorized. Please log in.")
+      )
+    }
 
-    const user=await forgotPassword(email,newPassword)
+    const parsed = changePasswordSchema.safeParse(req.body)
 
-  } catch (error) {
-    
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const { currentPassword, newPassword } = parsed.data
+
+    await changeUserPassword(userId, {
+      currentPassword,
+      newPassword,
+    })
+
+    return res.status(200).json(
+      successResponse(null, "Password changed successfully.")
+    )
   }
-})
-export const changePassword = asyncHandler(async(req:Request,res:Response)=>{
+)
 
-  try {
-    const {email,newPassword}=req.body
-
-    const user=await forgotPassword(email,newPassword)
-    
-  } catch (error) {
-    
-  }
-})
 

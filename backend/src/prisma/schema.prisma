@@ -26,31 +26,30 @@ datasource db {
 //}
 
 model NearbyPlace {
-  id          Int      @id @default(autoincrement())
-  name        String
-  type        NearbyPlaceType
-  distance    Float?
+  id       Int             @id @default(autoincrement())
+  name     String
+  type     NearbyPlaceType
+  distance Float?
 
-  propertyId  Int
-  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId Int
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Property {
-  id                Int               @id @default(autoincrement())
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime @updatedAt()
-  availableFrom     DateTime
-  title             String
-  description       String
+  id            Int      @id @default(autoincrement())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt()
+  availableFrom DateTime
+  title         String
+  description   String
 
- 
   monthlyRent       Decimal           @db.Decimal(10, 2)
   deposit           Decimal?          @db.Decimal(10, 2)
   nsfasAccredited   Boolean           @default(false)
-  utilitiesIncluded Boolean           @default(true) 
+  utilitiesIncluded Boolean           @default(true)
   studentFriendly   Boolean           @default(true)
   furnished         Boolean           @default(true)
   parking           Boolean           @default(true)
@@ -67,13 +66,14 @@ model Property {
   address           String
   genderPreferences GenderRestriction
   propertyType      PropertyType
-  
-  rules             String[]
-  amenities         String[]
-  images            Image[]
-  nearbyPlaces      NearbyPlace[]
-  user              User              @relation(fields: [landlordId], references: [id])
+
+  rules        String[]
+  amenities    String[]
+  images       Image[]
+  nearbyPlaces NearbyPlace[]
+  user         User          @relation(fields: [landlordId], references: [id])
 }
+
 model Image {
   id        Int      @id @default(autoincrement())
   url       String
@@ -84,14 +84,18 @@ model Image {
   propertyId Int
   property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 }
+
 model User {
-  id       Int        @id @default(autoincrement())
-  username String     
-  email    String     @unique
-  password String
-  role     Role       @default(TENANT)
+  id                Int                @id @default(autoincrement())
+  username          String
+  email             String             @unique
+  password          String
+  role              Role               @default(TENANT)
   //Comment  Comment[]
-  Properties Property[]
+  Properties        Property[]
+  number            String?
+  emailVerified     Boolean            @default(false)
+  emailVerification EmailVerification?
 }
 
 enum GenderRestriction {
@@ -117,6 +121,7 @@ enum Role {
   TENANT
   //ADMIN
 }
+
 enum NearbyPlaceType {
   EDUCATION
   SHOPPING
@@ -125,4 +130,24 @@ enum NearbyPlaceType {
   RECREATION
   RESTAURANT
   OTHER
+}
+
+model PasswordReset {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model EmailVerification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

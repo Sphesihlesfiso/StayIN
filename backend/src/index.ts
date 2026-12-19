@@ -24,7 +24,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/properties", propertyRoutes);
 app.use("/auth", authRoutes);
-app.use("/user",userRoutes)
+app.use("/users",userRoutes)
 // app.use(errorHandler);
 app.listen(Port, () => {
   console.log(`Server is running on port ${Port}`);

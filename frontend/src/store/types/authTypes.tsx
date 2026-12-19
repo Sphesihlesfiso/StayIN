@@ -8,7 +8,7 @@ export interface User {
   username: string
   email: string
   role: string
-  number: number
+  number: string | null
 }
 
 export interface AuthState {

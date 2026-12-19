@@ -1,8 +1,13 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useAuthStore } from "@/store/useAuthStore"
+import { getUserProfile } from "@/services/user.service"
+import type { User } from "@/store/types/authTypes"
+import toast from "react-hot-toast"
+
 import { ProfileForm } from "@/components/profile/profile-form"
 import { ChangePasswordForm } from "@/components/profile/change-password"
 import { DeleteAccountDialog } from "@/components/profile/delete-account-dialogue"
+
 import {
   Card,
   CardContent,
@@ -10,16 +15,72 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { User, ShieldCheck, Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+
+import { User2, ShieldCheck, Trash2 } from "lucide-react"
 
 export default function Profile() {
-  const authUser = useAuthStore((state) => state.authUser)
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const [user, setUser] = useState(authUser)
+  useEffect(() => {
+    let active = true
 
-  if (!user) return null
+    const fetchProfile = async () => {
+      try {
+        const profile = await getUserProfile()
+
+        if (active) {
+          setUser(profile)
+          useAuthStore.setState({ authUser: profile })
+          setError(null)
+        }
+      } catch (error) {
+        console.error("Failed to fetch profile:", error)
+
+        if (active) {
+          setError("We couldn't load your profile. Please try again.")
+          toast.error("Failed to load your profile.")
+        }
+      } finally {
+        if (active) setIsLoading(false)
+      }
+    }
+
+    void fetchProfile()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleUserUpdated = (updatedUser: User) => {
+    setUser(updatedUser)
+    useAuthStore.setState({ authUser: updatedUser })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="p-6 text-center text-muted-foreground">
+        Loading profile...
+      </div>
+    )
+  }
+
+  if (error || !user) {
+    return (
+      <div className="space-y-3 p-6 text-center">
+        <p className="text-destructive">
+          {error ?? "Unable to load your profile."}
+        </p>
+        <Button onClick={() => window.location.reload()}>Try again</Button>
+      </div>
+    )
+  }
 
   const initials = user.username
     .split(" ")
@@ -38,6 +99,7 @@ export default function Profile() {
         </p>
       </div>
 
+      {/* User summary */}
       <Card>
         <CardContent className="flex items-center gap-4 pt-6">
           <Avatar className="h-16 w-16">
@@ -58,7 +120,7 @@ export default function Profile() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <User className="h-5 w-5" />
+            <User2 className="h-5 w-5" />
             <CardTitle>Personal Information</CardTitle>
           </div>
           <CardDescription>
@@ -67,7 +129,7 @@ export default function Profile() {
         </CardHeader>
 
         <CardContent>
-          <ProfileForm user={user} onUserUpdated={setUser} />
+          <ProfileForm user={user} onUserUpdated={handleUserUpdated} />
         </CardContent>
       </Card>
 

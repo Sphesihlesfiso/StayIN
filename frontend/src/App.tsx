@@ -101,7 +101,7 @@ function AppRoutes() {
 export function App() {
   return (
     <ThemeProvider>
-      <Toaster position="top-right" />
+      <Toaster position="top-center" />
       <BrowserRouter>
         <AppRoutes />
         <CookieConsent />
