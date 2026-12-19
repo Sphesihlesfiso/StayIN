@@ -13,12 +13,26 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { api } from "@/lib/axios_instance"
+import { toast } from "react-hot-toast"
+import { useNavigate } from "react-router"
+import { useAuthStore } from "@/store/useAuthStore"
 
 export function DeleteAccountDialog() {
   const [confirmText, setConfirmText] = useState("")
+  const navigate = useNavigate()
+  const { setAuthUser } = useAuthStore()
 
   const handleDelete = async () => {
-    console.log("Account deletion requested")
+    try {
+      await api.delete("users/me")
+      setAuthUser(null)
+      toast.success("Successfully deleted account")
+      navigate("/")
+    } catch (error) {
+      toast.error("Failed to delete  deleted account")
+      console.error(error)
+    }
 
     // We'll connect this to the backend later.
   }

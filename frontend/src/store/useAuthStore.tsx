@@ -13,7 +13,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoggingIn: false,
   isUpdatingProfile: false,
   isCheckingAuth: true,
-
+  setAuthUser: (user) => set({ authUser: user }),
   checkAuth: async () => {
     try {
       const res = await api.get("auth/check")
@@ -87,3 +87,4 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   }, // },
 }))
+console.log("AUTH STORE FILE LOADED:", useAuthStore.getState())

@@ -2,12 +2,11 @@ import prisma from "../config/db";
 
 import * as bcrypt from "bcrypt-ts";
 
-
+import { randomInt } from "crypto";
 import { CreateUserInput, LoginUserInput } from "@shared/schema/auth.schema";
-import { sendVerificationEmail } from '../mailtrap/emails';
-import { randomInt } from 'crypto';
-import { AppError } from '../errors/errors';
+import { sendVerificationEmail,sendPasswordResetEmail ,sendPasswordResetSuccessEmail} from '../mailtrap/emails';
 
+import { AppError } from '../errors/errors';
 
 //TODO :Proper input validation and error handling and redirection.
 //TODO :Proper authorisation and o-auth.
@@ -256,4 +255,47 @@ export const resendVerificationEmail = async (email: string) => {
   }
 
   return await createEmailVerification(user.id, user.email)
+}
+export const forgotPassword = async (email: string) => {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+  })
+
+  // Use a generic response to avoid revealing whether an account exists.
+  if (!user) return true
+
+  const resetCode = randomInt(10000, 100000).toString()
+
+  const otpHash = await bcrypt.hash(resetCode, 10)
+
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+  await prisma.passwordReset.upsert({
+    where: { email: normalizedEmail },
+    update: {
+      otpHash,
+      expiresAt,
+      attempts: 0,
+      createdAt: new Date(),
+    },
+    create: {
+      email: normalizedEmail,
+      otpHash,
+      expiresAt,
+    },
+  })
+
+  try {
+    await sendPasswordResetEmail(normalizedEmail, resetCode)
+  } catch (error) {
+    await prisma.passwordReset.deleteMany({
+      where: { email: normalizedEmail, otpHash },
+    })
+
+    throw new AppError("Unable to send password reset email. Please try again.", 500)
+  }
+
+  return true
 }

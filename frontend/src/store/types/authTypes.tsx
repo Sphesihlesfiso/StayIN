@@ -17,6 +17,7 @@ export interface AuthState {
   isLoggingIn: boolean
   isUpdatingProfile: boolean
   isCheckingAuth: boolean
+  setAuthUser: (user: User | null) => void
   checkAuth: () => Promise<void>
   logIn: (data: LoginUserInput) => Promise<boolean>
   logOut: () => Promise<void>

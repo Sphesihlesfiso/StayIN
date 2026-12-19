@@ -19,7 +19,7 @@ import PrivacyPolicy from "./components/legal/PrivacyPolicy"
 import CookiePolicy from "./pages/CookiePolicy"
 import Terms from "./pages/Terms"
 import ForgotPassword from "./pages/Forgot-password"
-import VerifyEmail from "./pages/VerifyEmail"
+import { VerifyEmail } from "./pages/VerifyEmail"
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { authUser } = useAuthStore()
 
