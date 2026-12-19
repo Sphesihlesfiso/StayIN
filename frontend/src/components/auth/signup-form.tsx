@@ -9,12 +9,16 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-
+import {
+  signUpFormSchema,
+  type SignUpFormValues,
+  type SignUpFormOutput,
+} from "@/schema/auth-form.schema"
 import { Controller, useForm } from "react-hook-form"
-import { z } from "zod"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { signUpUserSchema } from "../../../../shared/schema/auth.schema"
 
+import { zodResolver } from "@hookform/resolvers/zod"
+
+import type { CreateUserInput } from "../../../../shared/schema/auth.schema"
 import { Link } from "react-router"
 
 import {
@@ -28,30 +32,17 @@ import {
   FiArrowRight,
 } from "react-icons/fi"
 
-// Extend the existing schema with policy acknowledgement
-const signUpFormSchema = signUpUserSchema.extend({
-  agreeToPolicies: z
-    .boolean()
-    .refine(
-      (value) => value === true,
-      "You must agree to the Terms and Conditions."
-    ),
-})
-
-type SignUpFormValues = z.infer<typeof signUpFormSchema>
-type AccountValues = z.infer<typeof signUpUserSchema>
-
 interface SignUpFormProps extends Omit<
   React.ComponentProps<"form">,
   "onSubmit"
 > {
-  onSubmit: (data: AccountValues) => void | Promise<void>
+  onSubmit: (data: CreateUserInput) => void | Promise<void>
 }
 
 export function SignUpForm({ className, onSubmit, ...props }: SignUpFormProps) {
   const [showPassword, setShowPassword] = useState(false)
 
-  const form = useForm<SignUpFormValues>({
+  const form = useForm<SignUpFormValues, undefined, SignUpFormOutput>({
     resolver: zodResolver(signUpFormSchema),
     defaultValues: {
       username: "",
@@ -63,10 +54,9 @@ export function SignUpForm({ className, onSubmit, ...props }: SignUpFormProps) {
     },
   })
 
-  const handleFormSubmit = async (values: SignUpFormValues) => {
+  const handleFormSubmit = async (values: SignUpFormOutput) => {
     const { agreeToPolicies, ...accountData } = values
 
-    // Only send account fields to your backend
     await onSubmit(accountData)
   }
 

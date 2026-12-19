@@ -6,7 +6,6 @@ import type {
   LoginUserInput,
 } from "../../../shared/schema/auth.schema"
 import axios from "axios"
-import type { updateUserInput } from "../../../shared/schema/user.schema"
 
 export const useAuthStore = create<AuthState>((set) => ({
   authUser: null,
@@ -47,27 +46,44 @@ export const useAuthStore = create<AuthState>((set) => ({
   logOut: async () => {
     set({ authUser: null })
   },
-  updateUser: async (userData: updateUserInput) => {
-    try {
-      set({ isUpdatingProfile: true })
-      const res = api.patch("user", userData)
-      set({ authUser: (await res).data.data })
-    } catch (error) {
-      console.error("Failed to update user in the userStore", error)
-    } finally {
-      set({ isUpdatingProfile: false })
-    }
-  },
+  // updateUser: async (userData: updateUserInput) => {
+  //   try {
+  //     set({ isUpdatingProfile: true })
+  //     const res = api.patch("user", userData)
+  //     set({ authUser: (await res).data.data })
+  //   } catch (error) {
+  //     console.error("Failed to update user in the userStore", error)
+  //   } finally {
+  //     set({ isUpdatingProfile: false })
+  //   }
   register: async (data: CreateUserInput) => {
     try {
       set({ isSigningUp: true })
-      const res = await api.post("auth/sign-up", data)
-      set({ authUser: res.data.data })
+
+      const response = await api.post("auth/sign-up", data)
+
+      return {
+        success: true,
+        message: response.data.message || "Registration successful.",
+      }
     } catch (error) {
-      set({ isSigningUp: true })
-      console.log("error in the useAuth sign up store", error)
+      console.error("Signup error:", error)
+
+      if (axios.isAxiosError(error)) {
+        return {
+          success: false,
+          message:
+            error.response?.data?.message ||
+            "Registration failed. Please try again.",
+        }
+      }
+
+      return {
+        success: false,
+        message: "Something went wrong. Please try again.",
+      }
     } finally {
       set({ isSigningUp: false })
     }
-  },
+  }, // },
 }))

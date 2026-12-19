@@ -2,7 +2,7 @@ import type {
   CreateUserInput,
   LoginUserInput,
 } from "../../../../shared/schema/auth.schema"
-import type { updateUserInput } from "../../../../shared/schema/user.schema"
+
 export interface User {
   id: number
   username: string
@@ -20,6 +20,10 @@ export interface AuthState {
   checkAuth: () => Promise<void>
   logIn: (data: LoginUserInput) => Promise<boolean>
   logOut: () => Promise<void>
-  updateUser: (data: updateUserInput) => Promise<void>
-  register: (data: CreateUserInput) => Promise<void>
+  // updateUser: (data: updateUserInput) => Promise<void>
+  register: (data: CreateUserInput) => Promise<{
+    success: boolean
+    message: string
+    status?: number
+  }>
 }

@@ -19,6 +19,7 @@ import PrivacyPolicy from "./components/legal/PrivacyPolicy"
 import CookiePolicy from "./pages/CookiePolicy"
 import Terms from "./pages/Terms"
 import ForgotPassword from "./pages/Forgot-password"
+import VerifyEmail from "./pages/VerifyEmail"
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { authUser } = useAuthStore()
 
@@ -49,6 +50,7 @@ function AppRoutes() {
       <Route path="/sign-in" element={<LoginPage />} />
       <Route path="/sign-up" element={<SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/cookie-policy" element={<CookiePolicy />} />

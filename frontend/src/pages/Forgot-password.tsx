@@ -1,12 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
-import {
-  FiArrowLeft,
-  FiArrowRight,
-  FiMail,
-  FiLock,
-  FiShield,
-} from "react-icons/fi"
+import { FiArrowLeft, FiArrowRight, FiMail, FiShield } from "react-icons/fi"
+import axios from "axios"
+import { toast } from "react-hot-toast"
 
 import { api } from "@/lib/axios_instance"
 import { Button } from "@/components/ui/button"
@@ -19,9 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 
-import { toast } from "react-hot-toast"
-
-type Step = "email" | "otp" | "password"
+type Step = "email" | "reset"
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
@@ -30,11 +24,8 @@ export default function ForgotPassword() {
 
   const [email, setEmail] = useState("")
   const [otp, setOtp] = useState("")
-  const [password, setPassword] = useState("")
+  const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-
-  // Temporary token returned after successful OTP verification.
-  const [resetToken, setResetToken] = useState("")
 
   const [isLoading, setIsLoading] = useState(false)
   const [cooldown, setCooldown] = useState(0)
@@ -49,6 +40,15 @@ export default function ForgotPassword() {
     return () => clearTimeout(timer)
   }, [cooldown])
 
+  const getErrorMessage = (error: unknown, fallback: string) => {
+    if (axios.isAxiosError(error)) {
+      return error.response?.data?.message || fallback
+    }
+
+    return fallback
+  }
+
+  // STEP 1: Request password reset OTP
   const handleRequestOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -61,25 +61,25 @@ export default function ForgotPassword() {
       setIsLoading(true)
 
       const response = await api.post("auth/forgot-password", {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
       })
 
       toast.success(
-        response.data.message || "If the account exists, an OTP has been sent."
+        response.data.message ||
+          "If the account exists, a verification code has been sent."
       )
 
-      setStep("otp")
+      setStep("reset")
       setCooldown(30)
-    } catch (error: any) {
-      toast.error(
-        error.response?.data?.message || "Unable to process your request."
-      )
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to process your request."))
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
+  // STEP 2: Submit OTP and new password together
+  const handleResetPassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (!/^\d{5}$/.test(otp)) {
@@ -87,46 +87,13 @@ export default function ForgotPassword() {
       return
     }
 
-    try {
-      setIsLoading(true)
-
-      const response = await api.post("auth/verify-reset-otp", {
-        email: email.trim(),
-        otp,
-      })
-
-      // Expected backend response: { data: { resetToken: "..." } }
-      const token = response.data.data?.resetToken
-
-      if (!token) {
-        throw new Error("The server did not return a reset token.")
-      }
-
-      setResetToken(token)
-      setStep("password")
-
-      toast.success("OTP verified successfully.")
-    } catch (error: any) {
-      toast.error(
-        error.response?.data?.message ||
-          error.message ||
-          "Invalid or expired OTP."
-      )
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleResetPassword = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    if (password.length < 8) {
-      toast.error("Password must contain at least 8 characters.")
+    if (newPassword.length < 8) {
+      toast.error("Your password must contain at least 8 characters.")
       return
     }
 
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.")
+    if (newPassword !== confirmPassword) {
+      toast.error("Your passwords do not match.")
       return
     }
 
@@ -134,68 +101,65 @@ export default function ForgotPassword() {
       setIsLoading(true)
 
       const response = await api.post("auth/reset-password", {
-        resetToken,
-        password,
+        email: email.trim().toLowerCase(),
+        otp,
+        newPassword,
+        confirmPassword,
       })
 
-      toast.success(response.data.message || "Password updated successfully.")
+      toast.success(response.data.message || "Your password has been updated.")
 
       navigate("/sign-in")
-    } catch (error: any) {
-      toast.error(
-        error.response?.data?.message || "Unable to reset your password."
-      )
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to reset your password."))
     } finally {
       setIsLoading(false)
     }
   }
 
+  // RESEND OTP
   const handleResendOtp = async () => {
     try {
       setIsLoading(true)
 
       const response = await api.post("auth/forgot-password", {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
       })
 
       toast.success(
         response.data.message ||
-          "If the account exists, a new OTP has been sent."
+          "If the account exists, a new verification code has been sent."
       )
+
       setOtp("")
       setCooldown(30)
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Unable to resend OTP.")
+    } catch (error) {
+      toast.error(
+        getErrorMessage(error, "Unable to resend your verification code.")
+      )
     } finally {
       setIsLoading(false)
     }
   }
 
-  const stepContent = {
+  const current = {
     email: {
       icon: <FiMail size={22} />,
       title: "Forgot your password?",
       description:
-        "Enter the email address associated with your account. We'll send you a five-digit verification code.",
+        "Enter the email address associated with your StayIn account. We'll send you a five-digit verification code.",
     },
-    otp: {
+    reset: {
       icon: <FiShield size={22} />,
-      title: "Verify your email",
-      description: `Enter the five-digit code sent to ${email}.`,
+      title: "Reset your password",
+      description: `Enter the verification code sent to ${email} and choose a new password.`,
     },
-    password: {
-      icon: <FiLock size={22} />,
-      title: "Create a new password",
-      description: "Choose a new password for your StayIn account.",
-    },
-  }
-
-  const current = stepContent[step]
+  }[step]
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-10">
       <Card className="w-full max-w-md border shadow-sm">
-        <CardHeader className="space-y-4 text-center">
+        <CardHeader className="space-y-5 text-center">
           <Link
             to="/sign-in"
             className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -210,24 +174,21 @@ export default function ForgotPassword() {
 
           <div className="space-y-2">
             <CardTitle className="text-2xl">{current.title}</CardTitle>
+
             <CardDescription>{current.description}</CardDescription>
           </div>
 
-          {/* Progress indicator */}
           <div className="flex justify-center gap-2 pt-2">
-            {(["email", "otp", "password"] as Step[]).map((item, index) => {
-              const steps: Step[] = ["email", "otp", "password"]
-              const currentIndex = steps.indexOf(step)
-
-              return (
-                <div
-                  key={item}
-                  className={`h-1.5 w-12 rounded-full ${
-                    index <= currentIndex ? "bg-primary" : "bg-muted"
-                  }`}
-                />
-              )
-            })}
+            <div
+              className={`h-1.5 w-12 rounded-full ${
+                step === "email" || step === "reset" ? "bg-primary" : "bg-muted"
+              }`}
+            />
+            <div
+              className={`h-1.5 w-12 rounded-full ${
+                step === "reset" ? "bg-primary" : "bg-muted"
+              }`}
+            />
           </div>
         </CardHeader>
 
@@ -245,6 +206,7 @@ export default function ForgotPassword() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
                   required
                 />
               </div>
@@ -256,8 +218,8 @@ export default function ForgotPassword() {
             </form>
           )}
 
-          {step === "otp" && (
-            <form onSubmit={handleVerifyOtp} className="space-y-5">
+          {step === "reset" && (
+            <form onSubmit={handleResetPassword} className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="otp" className="text-sm font-medium">
                   Five-digit verification code
@@ -279,12 +241,49 @@ export default function ForgotPassword() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <label htmlFor="newPassword" className="text-sm font-medium">
+                  New password
+                </label>
+
+                <Input
+                  id="newPassword"
+                  type="password"
+                  placeholder="Enter new password"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="confirmPassword"
+                  className="text-sm font-medium"
+                >
+                  Confirm new password
+                </label>
+
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  minLength={8}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+
               <Button
                 className="w-full"
                 type="submit"
                 disabled={isLoading || otp.length !== 5}
               >
-                {isLoading ? "Verifying..." : "Verify code"}
+                {isLoading ? "Updating password..." : "Reset password"}
                 {!isLoading && <FiArrowRight className="ml-2" />}
               </Button>
 
@@ -305,6 +304,8 @@ export default function ForgotPassword() {
                 onClick={() => {
                   setStep("email")
                   setOtp("")
+                  setNewPassword("")
+                  setConfirmPassword("")
                 }}
                 className="flex w-full items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground"
               >
@@ -313,56 +314,8 @@ export default function ForgotPassword() {
               </button>
             </form>
           )}
-
-          {step === "password" && (
-            <form onSubmit={handleResetPassword} className="space-y-5">
-              <div className="space-y-2">
-                <label htmlFor="password" className="text-sm font-medium">
-                  New password
-                </label>
-
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter new password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  minLength={8}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="confirmPassword"
-                  className="text-sm font-medium"
-                >
-                  Confirm new password
-                </label>
-
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="Confirm new password"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  minLength={8}
-                  required
-                />
-              </div>
-
-              <Button
-                className="w-full"
-                type="submit"
-                disabled={isLoading || !resetToken}
-              >
-                {isLoading ? "Updating password..." : "Reset password"}
-                {!isLoading && <FiArrowRight className="ml-2" />}
-              </Button>
-            </form>
-          )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   )
 }

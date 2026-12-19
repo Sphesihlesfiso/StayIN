@@ -9,18 +9,27 @@ export default function SignupPage() {
   const register = useAuthStore((state) => state.register)
 
   const handleSignUp = async (data: CreateUserInput) => {
-    try {
-      await register(data)
+    const result = await register(data)
 
-      toast.success("Successfully signed up!")
-      navigate("/")
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again."
-      )
+    if (!result.success) {
+      if (
+        result.message ===
+        "Email already registered, please sign in or resert your password."
+      ) {
+        navigate("/sign-in")
+      }
+
+      toast.error(result.message)
+      return
     }
+
+    toast.success(
+      "Account created! Check your email for your verification code."
+    )
+
+    navigate("/verify-email", {
+      state: { email: data.email },
+    })
   }
 
   return (

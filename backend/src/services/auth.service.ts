@@ -19,7 +19,7 @@ export const signUp = async (data: CreateUserInput) => {
   })
 
   if (existingUser) {
-    throw new AppError("Email already registered.", 409)
+    throw new AppError("Email already registered, please sign in or resert your password.", 409)
   }
 
   const hashedPassword = await bcrypt.hash(data.password, 10)
@@ -41,10 +41,19 @@ export const signUp = async (data: CreateUserInput) => {
     },
   })
 
-  // Generate and send the verification OTP.
-  await createEmailVerification(newUser.id, newUser.email)
+  let emailSent = true
 
-  return newUser
+  try {
+    await createEmailVerification(newUser.id, newUser.email)
+  } catch (error) {
+    emailSent = false
+    console.error("Verification email delivery failed:", error)
+  }
+
+  return {
+    user: newUser,
+    emailSent,
+  }
 }
 
   
