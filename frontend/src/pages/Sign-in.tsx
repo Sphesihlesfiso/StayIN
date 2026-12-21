@@ -11,13 +11,18 @@ export default function LoginPage() {
     console.log("data ", data)
 
     try {
-      await logIn(data)
-      navigate("/")
+      const allowed = await logIn(data)
+      console.log(allowed)
+      if (allowed === true) {
+        toast.success("Succsessfully loged in")
+        navigate("/")
+      } else {
+        toast.error("The account does not exist please sign up.")
+        navigate("/sign-up")
+      }
     } catch (err) {
       console.log(err)
       toast.error("Failed to log in")
-    } finally {
-      toast.success("Succsessfully loged in")
     }
   }
 

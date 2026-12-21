@@ -17,6 +17,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   checkAuth: async () => {
     try {
       const res = await api.get("auth/check")
+      if (res.data.data?.status == 404) {
+        set({ authUser: null })
+      }
       set({ authUser: res.data.data })
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -33,8 +36,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       set({ isLoggingIn: true })
       const res = await api.post("auth/sign-in", loginData)
-      set({ authUser: res.data.data })
-      return true
+      if (res.data.data.status != 404) {
+        set({ authUser: res.data.data })
+        return true
+      }
+      return false
     } catch (error) {
       set({ isLoggingIn: false })
       console.log("Error in logIn", error)

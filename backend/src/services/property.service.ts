@@ -30,7 +30,9 @@ export const getAllbyId =async(id:number)=>{
   }
 }
 export const getPropertyById = async (id: number) => {
-  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true,nearbyPlaces:true}});
+  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true,nearbyPlaces:true,user:true
+
+  }});
   if (!property) throw new AppError("Property not found", 404);
   return property;
 };

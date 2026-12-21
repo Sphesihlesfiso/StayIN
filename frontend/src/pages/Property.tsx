@@ -1,6 +1,7 @@
 import MorphSlider from "@/components/MorphSlider"
-import { Button } from "@/components/ui/button"
+
 import { Badge } from "@/components/ui/badge"
+import { ShareProperty } from "@/components/property/share-property"
 import {
   Card,
   CardContent,
@@ -9,9 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-
+import { ContactLandlord } from "@/components/property/contact-landlord"
 import { getAmenityIcon, getRuleIcon } from "@/lib/property-icons"
-import { BsWhatsapp } from "react-icons/bs"
 
 import { useState, useEffect } from "react"
 import {
@@ -29,6 +29,10 @@ type PropertyDetails = propertyInput & {
   id: number
   landlordId: number
   images: imageInput[]
+  user: {
+    number: number
+    username: string
+  }
 }
 
 type imageInput = z.infer<typeof propertyImageSchema>
@@ -387,11 +391,17 @@ export default function Property() {
               </CardContent>
 
               <CardFooter className="flex flex-col gap-3">
-                <Button className="w-full">Request a viewing</Button>
-
-                <Button variant="outline" className="w-full">
-                  Contact landlord <BsWhatsapp />
-                </Button>
+                <ShareProperty
+                  propertyId={property.id}
+                  propertyTitle={property.title}
+                  propertyAddress={`${property.address}, ${property.suburb}, ${property.town}`}
+                  monthlyRent={Number(property.monthlyRent)}
+                />
+                <ContactLandlord
+                  landlordNumber={String(property.user.number)}
+                  landlordName={property.user.username}
+                  propertyAddress={`${property.address}, ${property.suburb}, ${property.town}`}
+                />
 
                 <p className="text-center text-xs text-muted-foreground">
                   No payment is required to request a viewing.
