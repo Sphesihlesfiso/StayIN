@@ -10,7 +10,7 @@ export default function MainLayout() {
       style={{ "--header-height": "3.5rem" } as React.CSSProperties}
       className="flex min-h-svh flex-col"
     >
-      <SiteHeader className="h-(--header-height) shrink-0" />
+      <SiteHeader />
       <div className="flex min-h-0 flex-1">
         <AppSidebar />
         <SidebarInset className="flex min-w-0 flex-1 flex-col">

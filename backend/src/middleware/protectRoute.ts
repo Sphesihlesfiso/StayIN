@@ -1,7 +1,7 @@
-import { Request, Response, NextFunction, RequestHandler } from "express";
+import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
-import prisma from '../config/db';
-
+import prisma from "../config/db";
+import { AppError } from "../errors/errors";
 
 export interface AuthUser {
   id: number;
@@ -18,46 +18,66 @@ declare global {
   }
 }
 
-export const protectRoute: RequestHandler = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
+interface JwtPayload {
+  userId: number;
+}
+
+export const protectRoute: RequestHandler = async (req, res, next) => {
   try {
     const token = req.cookies?.jwt;
+
     if (!token) {
-      res.status(401).json({ message: "Error unauthorised, no valid token." });
-      return;
+      throw new AppError("Unauthorized. Please sign in.", 401);
     }
 
     const secret = process.env.JWT_SECRET;
+
     if (!secret) {
-      res.status(500).json({ message: "Server configuration error." });
-      return;
+      throw new AppError("Server configuration error.", 500);
     }
 
-    const decoded = jwt.verify(token, secret);
-    if (!decoded || typeof decoded === "string" || !("userId" in decoded)) {
-      res.status(401).json({ message: "Error unauthorised: Invalid token payload." });
-      return;
+    let decoded: string | jwt.JwtPayload;
+
+    try {
+      decoded = jwt.verify(token, secret);
+    } catch (error) {
+      if (
+        error instanceof jwt.JsonWebTokenError ||
+        error instanceof jwt.TokenExpiredError
+      ) {
+        throw new AppError("Invalid or expired session.", 401);
+      }
+
+      throw error;
+    }
+
+    if (
+      typeof decoded === "string" ||
+      typeof decoded.userId !== "number" ||
+      !Number.isSafeInteger(decoded.userId) ||
+      decoded.userId <= 0
+    ) {
+      throw new AppError("Invalid authentication token.", 401);
     }
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { id: true, email: true, username: true, role: true },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        role: true,
+      },
     });
 
     if (!user) {
-      res.status(404).json({ message: "User not found" });
-      return;
+      throw new AppError("User account no longer exists.", 401);
     }
 
-  
+    req.user = user;
 
-req.user = user;
     next();
   } catch (error) {
-    console.error("Error in protect route middleware:", error);
-    res.status(401).json({ message: "Error unauthorised: Invalid or expired token." });
+    next(error);
   }
 };

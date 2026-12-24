@@ -6,10 +6,10 @@ import PropertyForm from "@/components/property/property-form"
 import {
   type PropertyFormValues,
   type PropertyImageUpload,
-} from "../types/property/property"
-import { api } from "../lib/axios_instance"
+} from "../../types/property/property"
+import { api } from "../../lib/axios_instance"
 import { toast } from "react-hot-toast"
-import type { NearbyPlace } from "../../../shared/schema/nearbyPlace.schema"
+import type { NearbyPlace } from "../../../../shared/schema/nearbyPlace.schema"
 
 interface PropertyImageItem {
   id: number

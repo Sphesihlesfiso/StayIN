@@ -1,15 +1,37 @@
-import { AppError } from "../errors/errors";
 import { Prisma } from "@prisma/client";
-/**
- *Handles Prisma error
- *@param error -The prisma error 
- *@throws Console logs a db error and throws it along its prisma code.
- */
+import { AppError } from "../errors/errors";
 
-export const handlePrismaError = (error: unknown):never => {
-  console.error("Prisma Error:", error);
+export const handlePrismaError = (error: unknown): never => {
+  console.error("Prisma error:", error);
+
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    throw new Error(`Database request error (${error.code}): ${error.message}`);
+    switch (error.code) {
+      case "P2002":
+        throw new AppError(
+          "A record with this information already exists.",
+          409,
+        );
+
+      case "P2025":
+        throw new AppError(
+          "The requested record could not be found.",
+          404,
+        );
+
+      case "P2003":
+        throw new AppError(
+          "This operation cannot be completed because related records exist.",
+          409,
+        );
+
+      default:
+        throw new AppError("A database operation failed.", 500);
     }
-    throw new Error("Database error");
-  };
+  }
+
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    throw new AppError("Invalid database operation.", 400);
+  }
+
+  throw new AppError("An unexpected database error occurred.", 500);
+};

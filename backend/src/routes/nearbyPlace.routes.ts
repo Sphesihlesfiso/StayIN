@@ -8,34 +8,34 @@ import {
 } from "../controller/nearbyPlace.controller";
 
 import { protectRoute } from "../middleware/protectRoute";
-import { checkParams } from "../middleware/validatingInput";
+import { validatePositiveIntegerParam } from "../middleware/validatingInput";
 
 const router = Router();
 
 router.get(
   "/properties/:id/nearby-places",
-  checkParams("id"),
+  validatePositiveIntegerParam("id"),
   getPropertyNearbyPlaces
 );
 
 router.post(
   "/properties/:id/nearby-places",
   protectRoute,
-  checkParams("id"),
+  validatePositiveIntegerParam("id"),
   addNearbyPlace
 );
 
 router.patch(
   "/nearby-places/:id",
   protectRoute,
-  checkParams("id"),
+  validatePositiveIntegerParam("id"),
   editNearbyPlace
 );
 
 router.delete(
   "/nearby-places/:id",
   protectRoute,
-  checkParams("id"),
+  validatePositiveIntegerParam("id"),
   removeNearbyPlace
 );
 

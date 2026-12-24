@@ -16,17 +16,16 @@ export const useAuthStore = create<AuthState>((set) => ({
   setAuthUser: (user) => set({ authUser: user }),
   checkAuth: async () => {
     try {
-      const res = await api.get("auth/check")
-      if (res.data.data?.status == 404) {
-        set({ authUser: null })
-      }
+      const res = await api.get("/auth/check")
       set({ authUser: res.data.data })
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.log("Status:", error.response?.status)
-        console.log("Backend error:", error.response?.data)
-      } else {
-        console.log("Unexpected error:", error)
+      set({ authUser: null })
+
+      if (axios.isAxiosError(error) && error.response?.status !== 401) {
+        console.error(
+          "Authentication check failed:",
+          error.response?.data || error.message
+        )
       }
     } finally {
       set({ isCheckingAuth: false })

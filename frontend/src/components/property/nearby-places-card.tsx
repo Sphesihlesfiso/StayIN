@@ -8,29 +8,14 @@ import {
   MapPin,
   Navigation,
   Store,
-  Dumbbell,
   Plus,
 } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-
-export type NearbyPlaceType =
-  | "EDUCATION"
-  | "SHOPPING"
-  | "TRANSPORT"
-  | "HEALTHCARE"
-  | "RECREATION"
-  | "RESTAURANT"
-  | "OTHER"
-
-export interface NearbyPlace {
-  id: number
-  name: string
-  type: NearbyPlaceType
-  distance: number | null
-}
+import { type NearbyPlaceType } from "@/types/property/property"
+import { type NearbyPlace } from "../../../../shared/schema/nearbyPlace.schema"
 
 interface NearbyPlacesCardProps {
   places: NearbyPlace[]

@@ -1,11 +1,7 @@
-
-/**
- * Functions for succsess/Error responces and validation
- * @param data -Data that gave an error
- * @param message:string-The error or succsecc message
- */
-
-export const successResponse = (data: unknown, message = "Success") => ({
+export const successResponse = (
+  data: unknown,
+  message = "Success",
+) => ({
   success: true,
   message,
   data,
@@ -16,9 +12,10 @@ export const errorResponse = (message: string) => ({
   message,
   data: null,
 });
-export const validationError = (errors: object) => ({
+
+export const validationError = (errors: Record<string, unknown>) => ({
   success: false,
-  message:"Input validation Failed",
+  message: "Input validation failed.",
   errors,
   data: null,
 });

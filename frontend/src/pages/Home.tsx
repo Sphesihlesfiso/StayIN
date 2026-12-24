@@ -2,17 +2,14 @@ import { CardImage } from "../components/property/property-card"
 import { PropertyPaging } from "../components/paging"
 import { api } from "@/lib/axios_instance"
 import { useEffect, useState } from "react"
-import { z } from "zod"
-import { createPropertySchema } from "../../../shared/schema/property.schema"
-
-type PropertyInput = z.infer<typeof createPropertySchema>
+import { type PropertyResponse } from "../types/property/property"
 
 export const iframeHeight = "800px"
 export const description = "A responsive property listing page."
 
 export default function Home() {
   const [loading, setLoading] = useState(true)
-  const [properties, setProperties] = useState<PropertyInput[]>([])
+  const [properties, setProperties] = useState<PropertyResponse[]>([])
 
   useEffect(() => {
     const fetchAll = async () => {

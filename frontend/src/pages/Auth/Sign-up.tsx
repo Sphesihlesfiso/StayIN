@@ -2,7 +2,7 @@ import { SignUpForm } from "@/components/auth/signup-form"
 import { useAuthStore } from "@/store/useAuthStore"
 import { toast } from "react-hot-toast"
 import { useNavigate } from "react-router"
-import type { CreateUserInput } from "../../../shared/schema/auth.schema"
+import type { CreateUserInput } from "../../../../shared/schema/auth.schema"
 
 export default function SignupPage() {
   const navigate = useNavigate()

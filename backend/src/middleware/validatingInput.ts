@@ -1,24 +1,30 @@
-import { NextFunction, Request, Response } from "express";
+import type { RequestHandler } from "express";
 import { errorResponse } from "../utils/apiResponce";
 
-export const checkParams =
-  (paramName = "id") =>
-  (req: Request, res: Response, next: NextFunction) => {
-    const rawId = req.params[paramName];
+export const validatePositiveIntegerParam = (
+  paramName = "id",
+): RequestHandler => {
+  return (req, res, next) => {
+    const rawValue = req.params[paramName];
 
-    if (typeof rawId !== "string" || !/^\d+$/.test(rawId)) {
+    if (typeof rawValue !== "string" || !/^\d+$/.test(rawValue)) {
       return res.status(400).json(
-        errorResponse(`Invalid ${paramName} parameter; expected a positive integer`)
+        errorResponse(
+          `Invalid ${paramName} parameter. Expected a positive integer.`,
+        ),
       );
     }
 
-    const parsedId = Number(rawId);
+    const parsedValue = Number(rawValue);
 
-    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+    if (!Number.isSafeInteger(parsedValue) || parsedValue <= 0) {
       return res.status(400).json(
-        errorResponse(`Invalid ${paramName} parameter; expected a positive integer`)
+        errorResponse(
+          `Invalid ${paramName} parameter. Expected a positive integer.`,
+        ),
       );
     }
 
-    return next();
+    next();
   };
+};

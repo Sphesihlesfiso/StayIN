@@ -1,0 +1,2153 @@
+
+============================================================
+FILE: backend/src/controller/auth.controller.ts
+============================================================
+import {
+  signIn,
+  signUp,
+  verifyEmail as verifyEmailService,
+  resendVerificationEmail as resendVerificationEmailService,
+} from "../services/auth.service"
+import { asyncHandler } from "../utils/asyncHandler";
+import { Request, Response } from "express";
+
+import { errorResponse, successResponse, validationError } from '../utils/apiResponce';
+
+import { loginUserSchema,verifyEmailSchema } from '@shared/schema/auth.schema';
+import { signUpUserSchema} from '@shared/schema/auth.schema';
+import { generateWebTokens } from "../utils/generateTokens";
+import prisma from '../config/db';
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,resendVerificationSchema
+} from "@shared/schema/auth.schema"
+
+import {
+  forgotPassword as forgotPasswordService,
+  resetPassword as resetPasswordService,
+} from "../services/user.service"
+
+export const registerUser = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = signUpUserSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const user = await signUp(parsed.data)
+
+    return res.status(201).json(
+      successResponse(
+        user,
+        "Registration successful. Please check your email for your verification code."
+      )
+    )
+  }
+)
+
+export const loginUser = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = loginUserSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const user = await signIn(parsed.data)
+
+    if (!user) {
+      return res.status(401).json(
+        errorResponse("Invalid email or password.")
+      )
+    }
+
+    generateWebTokens(user.id, res)
+
+    return res.status(200).json(
+      successResponse(user, "Successfully logged in.")
+    )
+  }
+)
+export const logoutUser =asyncHandler(async(req:Request,res:Response)=> {
+    try {
+        res.cookie("jwt","",{maxAge:0});
+        res.status(200).json(successResponse("","Succsessfully loged out."))
+
+    } catch (error) {
+        res.status(400).json(errorResponse("Failed to logout."))
+    }
+    }
+)
+export const checkAuth = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.user) {
+      return res.status(401).json(
+        errorResponse("Unauthorized. Please sign in.")
+      )
+    }
+
+    return res.status(200).json(
+      successResponse(req.user, "Authenticated user.")
+    )
+  }
+)
+export const forgotPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = forgotPasswordSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    await forgotPasswordService(parsed.data.email)
+
+    return res.status(200).json(
+      successResponse(
+        null,
+        "If an account exists with that email, a password reset code will be sent."
+      )
+    )
+  }
+)
+export const resetPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = resetPasswordSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const { email, otp, newPassword } = parsed.data
+
+    await resetPasswordService({
+      email,
+      otp,
+      newPassword,
+    })
+
+    return res.status(200).json(
+      successResponse(
+        null,
+        "Your password has been reset successfully."
+      )
+    )
+  }
+)
+export const verifyUserEmail = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = verifyEmailSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const { email, otp } = parsed.data
+
+    await verifyEmailService(email, otp)
+
+    const user = await prisma.user.findUnique({
+      where: {
+        email: email.trim().toLowerCase(),
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+        number: true,
+        emailVerified: true,
+      },
+    })
+
+    if (!user) {
+      return res.status(404).json(
+        errorResponse("User account not found.")
+      )
+    }
+
+    generateWebTokens(user.id, res)
+
+    return res.status(200).json(
+      successResponse(user, "Email verified successfully.")
+    )
+  }
+)
+export const resendVerification = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = resendVerificationSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    await resendVerificationEmailService(parsed.data.email)
+
+    return res.status(200).json(
+      successResponse(
+        null,
+        "If the account requires verification, a new code will be sent."
+      )
+    )
+  }
+)
+
+============================================================
+FILE: backend/src/controller/nearbyPlace.controller.ts
+============================================================
+import { Request, Response } from "express";
+import { z } from "zod";
+import {
+  createNearbyPlaceSchema,
+  updateNearbyPlaceSchema,
+} from "@shared/schema/nearbyPlace.schema"
+import {asyncHandler} from "../utils/asyncHandler";
+import {
+  successResponse,
+  errorResponse,
+  validationError,
+} from "../utils/apiResponce";
+
+import {
+  createNearbyPlace,
+  getNearbyPlaces,
+  updateNearbyPlace,
+  deleteNearbyPlace,
+} from "../services/nearbyPlace.service";
+
+
+
+
+// CREATE
+export const addNearbyPlace = asyncHandler(
+  async (req: Request, res: Response) => {
+    const propertyId = Number(req.params.id);
+    const landlordId = req.user?.id;
+
+    if (!landlordId) {
+      return res.status(401).json(errorResponse("Authentication required"));
+    }
+
+   const parsed = createNearbyPlaceSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.flatten())
+      );
+    }
+
+    const nearbyPlace = await createNearbyPlace(
+      propertyId,
+      landlordId,
+      parsed.data
+    );
+
+    if (!nearbyPlace) {
+      return res.status(404).json(errorResponse("Property not found"));
+    }
+
+    return res.status(201).json(
+      successResponse(nearbyPlace, "Nearby place added successfully")
+    );
+  }
+);
+
+// GET ALL
+export const getPropertyNearbyPlaces = asyncHandler(
+  async (req: Request, res: Response) => {
+    const propertyId = Number(req.params.id);
+
+    const nearbyPlaces = await getNearbyPlaces(propertyId);
+
+    return res.status(200).json(
+      successResponse(nearbyPlaces, "Nearby places retrieved successfully")
+    );
+  }
+);
+
+// UPDATE
+export const editNearbyPlace = asyncHandler(
+  async (req: Request, res: Response) => {
+    const nearbyPlaceId = Number(req.params.id);
+    const landlordId = req.user?.id;
+
+    if (!landlordId) {
+      return res.status(401).json(errorResponse("Authentication required"));
+    }
+
+    const parsed = updateNearbyPlaceSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.flatten())
+      );
+    }
+
+    const nearbyPlace = await updateNearbyPlace(
+      nearbyPlaceId,
+      landlordId,
+      parsed.data
+    );
+
+    if (!nearbyPlace) {
+      return res.status(404).json(errorResponse("Nearby place not found"));
+    }
+
+    return res.status(200).json(
+      successResponse(nearbyPlace, "Nearby place updated successfully")
+    );
+  }
+);
+
+// DELETE
+export const removeNearbyPlace = asyncHandler(
+  async (req: Request, res: Response) => {
+    const nearbyPlaceId = Number(req.params.id);
+    const landlordId = req.user?.id;
+
+    if (!landlordId) {
+      return res.status(401).json(errorResponse("Authentication required"));
+    }
+
+    const deletedPlace = await deleteNearbyPlace(
+      nearbyPlaceId,
+      landlordId
+    );
+
+    if (!deletedPlace) {
+      return res.status(404).json(errorResponse("Nearby place not found"));
+    }
+
+    return res.status(200).json(
+      successResponse(null, "Nearby place deleted successfully")
+    );
+  }
+);
+
+============================================================
+FILE: backend/src/controller/property.controller.ts
+============================================================
+
+import { Request, Response } from "express";
+import {
+  addProperty,
+  getAllProperties,
+  getPropertyById,
+  deletePropertyById,
+  updateProperty,
+  getAllbyId,
+} from "../services/property.service";
+import { asyncHandler } from "../utils/asyncHandler";
+import { successResponse, errorResponse, validationError } from "../utils/apiResponce";
+import { uploadImage } from '../services/cloudinary.service';
+
+import {
+
+  createPropertySchema,
+  updatePropertySchema,
+} from "@shared/schema/property.schema";
+import { success } from "zod";
+
+
+export const fetchAllProperties = asyncHandler(
+  async (req: Request, res: Response) => {
+    const properties = await getAllProperties();
+    res.status(200).json(successResponse(properties, "Properties fetched"));
+  },
+);
+
+export const getUniqueProperty = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+    const property = await getPropertyById(id);
+    res.status(200).json(successResponse(property, "Property found"));
+  },
+);
+export const getAllpropertiesByLandlord=asyncHandler(async(req:Request,res:Response)=>{
+  const id = req.user?.id
+  console.log(req.user)
+     if (!id) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      })
+    }
+
+  const properties=await getAllbyId(id)
+  res.status(200).json(successResponse(properties, "Properties found"));
+})
+
+
+
+
+export const uploadProperty = asyncHandler(
+  async (req: Request, res: Response) => {
+    // 1. Parse property data
+    let raw: unknown;
+
+    try {
+      raw = JSON.parse(req.body?.data);
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or missing JSON in 'data' field",
+      });
+    }
+
+    // 2. Validate property data
+    const parsed = createPropertySchema.safeParse(raw);
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      );
+    }
+
+    // 3. Get uploaded images
+    const files = req.files as Express.Multer.File[];
+
+    if (!files || files.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one property image is required",
+      });
+    }
+
+    // 4. Parse image captions
+    let imageCaptions: unknown;
+
+    try {
+      imageCaptions = JSON.parse(req.body?.imageCaptions);
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or missing imageCaptions",
+      });
+    }
+
+    // 5. Validate captions
+    if (
+      !Array.isArray(imageCaptions) ||
+      imageCaptions.length !== files.length ||
+      !imageCaptions.every(
+        (caption) =>
+          typeof caption === "string" && caption.trim().length > 0
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Every uploaded image must have a valid caption",
+      });
+    }
+
+    // 6. Upload images to Cloudinary
+    const uploadedImages = await Promise.all(
+      files.map((file) => uploadImage(file.buffer))
+    );
+
+    // 7. Combine image URLs, public IDs and captions
+    const imageData = uploadedImages.map((image, index) => ({
+      url: image.secure_url,
+      publicId: image.public_id,
+      caption: imageCaptions[index].trim(),
+    }));
+
+    // 8. Get authenticated user ID
+    const userId = req.user?.id; // Replace with authenticated user ID
+    if (!userId){
+      return res.status(401).json({success:false,message:"Not authorised"})
+    }
+    // 9. Save property and associated images
+    const newProperty = await addProperty(
+      parsed.data,
+      userId,
+      imageData
+    );
+
+    // 10. Return response
+    res.status(201).json(
+      successResponse(newProperty, "Property created")
+    );
+  }
+);
+
+export const deleteProperty = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+    await deletePropertyById(id);
+    res.status(204).send();
+  },
+);
+
+
+export const updatePropertyById = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+
+    console.log("id", id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid property id",
+      });
+    }
+
+    // 1. Parse property data
+    let raw: unknown;
+
+    try {
+      console.log("Request body:", req.body);
+      console.log("Data field:", req.body.data);
+      console.log("Data type:", typeof req.body.data);
+
+      raw = JSON.parse(req.body?.data);
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or missing JSON in 'data' field",
+      });
+    }
+
+    // 2. Validate property data
+    console.log("Removed images:", req.body.removedImages);
+    console.log("Removed images type:", typeof req.body.removedImages);
+
+    const parsed = updatePropertySchema.safeParse(raw);
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      );
+    }
+
+    // 3. Get new image files
+    const newFiles = (req.files as Express.Multer.File[]) ?? [];
+
+    console.log("New files:", newFiles);
+
+    // 4. Parse removed image public IDs
+    let removedImages: string[];
+
+    try {
+      const parsedRemovedImages = JSON.parse(
+        req.body.removedImages ?? "[]"
+      );
+
+      if (
+        !Array.isArray(parsedRemovedImages) ||
+        !parsedRemovedImages.every(
+          (id) => typeof id === "string" && id.length > 0
+        )
+      ) {
+        throw new Error("Invalid removedImages");
+      }
+
+      removedImages = parsedRemovedImages;
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "'removedImages' must be an array of image public IDs",
+      });
+    }
+
+    // 5. Parse captions for newly uploaded images
+    let imageCaptions: string[];
+
+    try {
+      const parsedCaptions = JSON.parse(
+        req.body.imageCaptions ?? "[]"
+      );
+
+      if (
+        !Array.isArray(parsedCaptions) ||
+        !parsedCaptions.every(
+          (caption) =>
+            typeof caption === "string" &&
+            caption.trim().length > 0
+        )
+      ) {
+        throw new Error("Invalid image captions");
+      }
+
+      imageCaptions = parsedCaptions.map(
+        (caption: string) => caption.trim()
+      );
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "'imageCaptions' must be an array of non-empty captions",
+      });
+    }
+
+    // 6. Ensure captions match uploaded files
+    if (imageCaptions.length !== newFiles.length) {
+      return res.status(400).json({
+        success: false,
+        message: "The number of captions must match the number of uploaded images",
+      });
+    }
+    // 7. Parse captions for existing images
+let updatedImageCaptions: {
+  publicId: string;
+  caption: string;
+}[];
+
+try {
+  const parsedUpdatedCaptions = JSON.parse(
+    req.body.updatedImageCaptions ?? "[]"
+  );
+
+  if (
+    !Array.isArray(parsedUpdatedCaptions) ||
+    !parsedUpdatedCaptions.every(
+      (image) =>
+        typeof image.publicId === "string" &&
+        image.publicId.length > 0 &&
+        typeof image.caption === "string" &&
+        image.caption.trim().length > 0
+    )
+  ) {
+    throw new Error("Invalid updated image captions");
+  }
+
+  updatedImageCaptions = parsedUpdatedCaptions.map((image) => ({
+    publicId: image.publicId,
+    caption: image.caption.trim(),
+  }));
+} catch {
+  return res.status(400).json({
+    success: false,
+    message: "'updatedImageCaptions' must contain valid image captions",
+  });
+}
+
+    // 7. Get authenticated user ID
+    const userId = req.user?.id;
+
+    if (!userId) return
+    // 8. Update property
+    
+    const updatedProperty = await updateProperty(
+  id,
+  userId,
+  parsed.data,
+  newFiles,
+  removedImages,
+  imageCaptions,
+  updatedImageCaptions
+);
+
+    console.log(
+      "Updated property:",
+      JSON.stringify(updatedProperty, null, 2)
+    );
+
+    return res.status(200).json(
+      successResponse(
+        updatedProperty,
+        "Property updated successfully"
+      )
+    );
+  }
+);
+
+============================================================
+FILE: backend/src/controller/saved-property.controller.ts
+============================================================
+import type { Request, Response } from "express";
+import { asyncHandler } from "../utils/asyncHandler";
+import { AppError } from "../errors/errors";
+
+import {
+  saveProperty,
+  removeSavedProperty,
+  getSavedProperties,
+} from "../services/saved-property.service";
+
+import { successResponse } from "../utils/apiResponce";
+
+// Save a property
+export const savePropertyController = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (req.user?.role !== "TENANT") {
+      throw new AppError("Only tenants can save properties.", 403);
+    }
+
+    const propertyId = Number(req.params.propertyId);
+
+    if (!Number.isInteger(propertyId) || propertyId <= 0) {
+      throw new AppError("Invalid property ID.", 400);
+    }
+
+    const savedProperty = await saveProperty(
+      req.user.id,
+      propertyId
+    );
+
+    return res.status(201).json(
+      successResponse(savedProperty, "Property saved successfully.")
+    );
+  }
+);
+
+// Remove a saved property
+export const removeSavedPropertyController = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (req.user?.role !== "TENANT") {
+      throw new AppError("Only tenants can manage saved properties.", 403);
+    }
+
+    const propertyId = Number(req.params.propertyId);
+
+    if (!Number.isInteger(propertyId) || propertyId <= 0) {
+      throw new AppError("Invalid property ID.", 400);
+    }
+
+    const removed = await removeSavedProperty(
+      req.user.id,
+      propertyId
+    );
+
+    if (!removed) {
+      throw new AppError("Saved property not found.", 404);
+    }
+
+    return res.status(200).json(
+      successResponse(null, "Saved property removed successfully.")
+    );
+  }
+);
+
+// Get all saved properties
+export const getSavedPropertiesController = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (req.user?.role !== "TENANT") {
+      throw new AppError("Only tenants can view saved properties.", 403);
+    }
+
+    const savedProperties = await getSavedProperties(req.user.id);
+
+    return res.status(200).json(
+      successResponse(savedProperties, "Saved properties retrieved successfully.")
+    );
+  }
+);
+
+============================================================
+FILE: backend/src/controller/user.contoller.ts
+============================================================
+import { Request, Response } from "express";
+import { asyncHandler } from "../utils/asyncHandler";
+import { deleteUser, getUser, changeUserPassword } from '../services/user.service';
+import { updateUser } from "../services/user.service";
+import { successResponse, validationError, errorResponse } from '../utils/apiResponce';
+import { updateUserSchema } from "@shared/schema/user.schema";
+import { json } from "zod";
+import { generateWebTokens } from "../utils/generateTokens";
+import { changePasswordSchema } from '../../../shared/schema/user.schema';
+
+
+export const deleteUserAccount = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = req?.user?.id
+    if (!id) return
+    try {
+      await deleteUser(id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json(errorResponse("Failed to delete user account."));
+    }
+   
+  },
+);
+
+export const updateUserInfo = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = req.user?.id
+
+    if (!id) {
+      return res.status(401).json(
+        errorResponse("Unauthorized. Please log in.")
+      )
+    }
+
+    const parsed = updateUserSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const updatedUser = await updateUser(id, parsed.data)
+
+    return res.status(200).json(
+      successResponse(updatedUser, "Updated user information successfully.")
+    )
+  }
+)
+export const getUserInfo = asyncHandler(async (req: Request, res: Response) => {
+  try {
+    const id = req?.user?.id
+    if (!id) return
+    const user = await getUser(id);
+    res.status(200).json(successResponse(user, "User details."));
+  } catch (error) {
+    res.status(400).json(errorResponse("User details."));
+  }
+ 
+});
+export const changePassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id
+
+    if (!userId) {
+      return res.status(401).json(
+        errorResponse("Unauthorized. Please log in.")
+      )
+    }
+
+    const parsed = changePasswordSchema.safeParse(req.body)
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const { currentPassword, newPassword } = parsed.data
+
+    await changeUserPassword(userId, {
+      currentPassword,
+      newPassword,
+    })
+
+    return res.status(200).json(
+      successResponse(null, "Password changed successfully.")
+    )
+  }
+)
+
+
+
+
+============================================================
+FILE: backend/src/routes/auth.routes.ts
+============================================================
+import { Router } from "express"
+
+import {
+  loginUser,
+  registerUser,
+  logoutUser,
+  checkAuth,
+  forgotPassword,
+  resetPassword,
+  verifyUserEmail,
+} from "../controller/auth.controller"
+import { protectRoute } from "../middleware/protectRoute"
+import {
+  resendVerification,
+} from "../controller/auth.controller"
+const router = Router()
+
+router.post("/sign-up", registerUser)
+router.post("/sign-in", loginUser)
+router.post("/sign-out", protectRoute, logoutUser)
+
+router.post("/forgot-password", forgotPassword)
+router.post("/reset-password", resetPassword)
+router.post("/verify-email", verifyUserEmail)
+router.post("/resend-verification", resendVerification)
+router.get("/check", protectRoute, checkAuth)
+
+export default router
+
+============================================================
+FILE: backend/src/routes/nearbyPlace.routes.ts
+============================================================
+import { Router } from "express";
+
+import {
+  addNearbyPlace,
+  getPropertyNearbyPlaces,
+  editNearbyPlace,
+  removeNearbyPlace,
+} from "../controller/nearbyPlace.controller";
+
+import { protectRoute } from "../middleware/protectRoute";
+import { validatePositiveIntegerParam } from "../middleware/validatingInput";
+
+const router = Router();
+
+router.get(
+  "/properties/:id/nearby-places",
+  validatePositiveIntegerParam("id"),
+  getPropertyNearbyPlaces
+);
+
+router.post(
+  "/properties/:id/nearby-places",
+  protectRoute,
+  validatePositiveIntegerParam("id"),
+  addNearbyPlace
+);
+
+router.patch(
+  "/nearby-places/:id",
+  protectRoute,
+  validatePositiveIntegerParam("id"),
+  editNearbyPlace
+);
+
+router.delete(
+  "/nearby-places/:id",
+  protectRoute,
+  validatePositiveIntegerParam("id"),
+  removeNearbyPlace
+);
+
+export default router;
+
+============================================================
+FILE: backend/src/routes/property.routes.ts
+============================================================
+
+import { Router } from "express";
+import { deleteProperty, fetchAllProperties, getAllpropertiesByLandlord, getUniqueProperty, updatePropertyById, uploadProperty } from "../controller/property.controller";
+
+import { validatePositiveIntegerParam } from "../middleware/validatingInput";
+import { upload } from '../middleware/upload';
+import { protectRoute } from '../middleware/protectRoute';
+
+const router = Router();
+router.get("/landlord",protectRoute,getAllpropertiesByLandlord)
+router.get("/:id",validatePositiveIntegerParam(), getUniqueProperty);
+router.get("/",fetchAllProperties)
+
+router.post(
+  "/",protectRoute,
+  upload.array("images", 5),
+  uploadProperty
+);
+router.delete("/:id",validatePositiveIntegerParam(),deleteProperty)
+router.patch("/:id",validatePositiveIntegerParam(), protectRoute, upload.array("images", 5),updatePropertyById)
+export default router;
+
+
+============================================================
+FILE: backend/src/routes/saved-property.routes.ts
+============================================================
+import { Router } from "express";
+
+import { protectRoute } from "../middleware/protectRoute";
+
+import {
+  savePropertyController,
+  removeSavedPropertyController,
+  getSavedPropertiesController,
+} from "../controller/saved-property.controller";
+
+const router = Router();
+
+// All saved-property routes require authentication
+router.use(protectRoute);
+
+router.post("/:propertyId", savePropertyController);
+
+router.delete("/:propertyId", removeSavedPropertyController);
+
+router.get("/", getSavedPropertiesController);
+
+export default router;
+
+============================================================
+FILE: backend/src/routes/user.routes.ts
+============================================================
+import { Router } from "express"
+
+import {
+  deleteUserAccount,
+  getUserInfo,
+  updateUserInfo,
+  changePassword,
+} from "../controller/user.contoller"
+
+import { protectRoute } from "../middleware/protectRoute"
+
+const router = Router()
+
+router.get("/me", protectRoute, getUserInfo)
+router.patch("/me", protectRoute, updateUserInfo)
+router.patch("/me/password", protectRoute, changePassword)
+router.delete("/me", protectRoute, deleteUserAccount)
+
+export default router
+
+============================================================
+FILE: backend/src/services/auth.service.ts
+============================================================
+import prisma from "../config/db";
+
+import * as bcrypt from "bcrypt-ts";
+
+import { randomInt } from "crypto";
+import { CreateUserInput, LoginUserInput } from "@shared/schema/auth.schema";
+import { sendVerificationEmail,sendPasswordResetEmail ,sendPasswordResetSuccessEmail} from '../mailtrap/emails';
+
+import { AppError } from '../errors/errors';
+
+//TODO :Proper input validation and error handling and redirection.
+//TODO :Proper authorisation and o-auth.
+export const signUp = async (data: CreateUserInput) => {
+  const email = data.email.trim().toLowerCase()
+
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+  })
+
+  if (existingUser) {
+    throw new AppError("Email already registered, please sign in or resert your password.", 409)
+  }
+
+  const hashedPassword = await bcrypt.hash(data.password, 10)
+
+  const newUser = await prisma.user.create({
+    data: {
+      ...data,
+      email,
+      password: hashedPassword,
+      emailVerified: false,
+    },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      role: true,
+      number: true,
+      emailVerified: true,
+    },
+  })
+
+  let emailSent = true
+
+  try {
+    await createEmailVerification(newUser.id, newUser.email)
+  } catch (error) {
+    emailSent = false
+    console.error("Verification email delivery failed:", error)
+  }
+
+  return {
+    user: newUser,
+    emailSent,
+  }
+}
+
+  
+export const signIn = async (data: LoginUserInput) => {
+  const email = data.email.trim().toLowerCase()
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+  })
+
+  if (!user) {
+    throw new AppError("Invalid credentials.", 401)
+  }
+
+  const isPasswordCorrect = await bcrypt.compare(
+    data.password,
+    user.password
+  )
+
+  if (!isPasswordCorrect) {
+    throw new AppError("Invalid credentials.", 401)
+  }
+
+  if (!user.emailVerified) {
+    throw new AppError(
+      "Please verify your email address before logging in.",
+      403
+    )
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    role: user.role,
+    number: user.number,
+  }
+}
+export const createEmailVerification = async (
+  userId: number,
+  email: string
+) => {
+  const otp = randomInt(10000, 100000).toString()
+
+  const otpHash = await bcrypt.hash(otp, 10)
+
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+  const verification = await prisma.emailVerification.upsert({
+    where: {
+      userId,
+    },
+    update: {
+      otpHash,
+      expiresAt,
+      attempts: 0,
+      createdAt: new Date(),
+    },
+    create: {
+      userId,
+      otpHash,
+      expiresAt,
+      attempts: 0,
+    },
+  })
+
+  try {
+    await sendVerificationEmail(email, otp)
+  } catch (error) {
+    await prisma.emailVerification.deleteMany({
+      where: {
+        id: verification.id,
+        otpHash,
+      },
+    })
+
+    throw error
+  }
+
+  return true
+}
+export const verifyEmail = async (email: string, otp: string) => {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  const user = await prisma.user.findUnique({
+    where: {
+      email: normalizedEmail,
+    },
+    include: {
+      emailVerification: true,
+    },
+  })
+
+  if (!user) {
+    throw new AppError("Invalid verification request.", 400)
+  }
+
+  if (user.emailVerified) {
+    throw new AppError("Your email address is already verified.", 400)
+  }
+
+  const verification = user.emailVerification
+
+  if (!verification) {
+    throw new AppError("No verification code found. Please request a new one.", 400)
+  }
+
+  if (verification.expiresAt < new Date()) {
+    await prisma.emailVerification.deleteMany({
+      where: { userId: user.id },
+    })
+
+    throw new AppError("Your verification code has expired.", 400)
+  }
+
+  if (verification.attempts >= 5) {
+    await prisma.emailVerification.deleteMany({
+      where: { userId: user.id },
+    })
+
+    throw new AppError("Too many incorrect attempts. Please request a new code.", 429)
+  }
+
+  const isValidOTP = await bcrypt.compare(
+    otp,
+    verification.otpHash
+  )
+
+  if (!isValidOTP) {
+    const result = await prisma.emailVerification.updateMany({
+      where: {
+        id: verification.id,
+        attempts: { lt: 5 },
+      },
+      data: {
+        attempts: { increment: 1 },
+      },
+    })
+
+    if (result.count === 0) {
+      throw new AppError("Too many incorrect attempts. Please request a new code.", 429)
+    }
+
+    if (verification.attempts + 1 >= 5) {
+      await prisma.emailVerification.deleteMany({
+        where: { id: verification.id },
+      })
+
+      throw new AppError("Too many incorrect attempts. Please request a new code.", 429)
+    }
+
+    throw new AppError("Incorrect verification code.", 400)
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const deleted = await tx.emailVerification.deleteMany({
+      where: {
+        id: verification.id,
+        otpHash: verification.otpHash,
+        expiresAt: { gt: new Date() },
+        attempts: { lt: 5 },
+      },
+    })
+
+    if (deleted.count !== 1) {
+      throw new AppError("Invalid or expired verification code.", 400)
+    }
+
+    await tx.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        emailVerified: true,
+      },
+    })
+  })
+
+  return true
+}
+export const resendVerificationEmail = async (email: string) => {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: {
+      id: true,
+      email: true,
+      emailVerified: true,
+      emailVerification: true,
+    },
+  })
+
+  if (!user) {
+    throw new AppError("Unable to process verification request.", 400)
+  }
+
+  if (user.emailVerified) {
+    throw new AppError("Your email address is already verified.", 400)
+  }
+
+  return await createEmailVerification(user.id, user.email)
+}
+export const forgotPassword = async (email: string) => {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+  })
+
+  // Use a generic response to avoid revealing whether an account exists.
+  if (!user) return true
+
+  const resetCode = randomInt(10000, 100000).toString()
+
+  const otpHash = await bcrypt.hash(resetCode, 10)
+
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+  await prisma.passwordReset.upsert({
+    where: { email: normalizedEmail },
+    update: {
+      otpHash,
+      expiresAt,
+      attempts: 0,
+      createdAt: new Date(),
+    },
+    create: {
+      email: normalizedEmail,
+      otpHash,
+      expiresAt,
+    },
+  })
+
+  try {
+    await sendPasswordResetEmail(normalizedEmail, resetCode)
+  } catch (error) {
+    await prisma.passwordReset.deleteMany({
+      where: { email: normalizedEmail, otpHash },
+    })
+
+    throw new AppError("Unable to send password reset email. Please try again.", 500)
+  }
+
+  return true
+}
+
+============================================================
+FILE: backend/src/services/cloudinary.service.ts
+============================================================
+import cloudinary from "../config/cloudinary";
+import { UploadApiResponse } from "cloudinary";
+
+export const uploadImage = (
+  buffer: Buffer
+): Promise<UploadApiResponse> => {
+  return new Promise((resolve, reject) => {
+
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: "stay-in/properties",
+        resource_type: "image",
+      },
+      (error, result) => {
+
+        if (error) {
+          console.error("Cloudinary error:", error);
+          return reject(error);
+        }
+
+        if (!result) {
+          return reject(new Error("Cloudinary returned no result"));
+        }
+
+        console.log("Image uploaded successfully!");
+        console.log("URL:", result.secure_url);
+        console.log("Public ID:", result.public_id);
+
+        resolve(result);
+      }
+    );
+
+    uploadStream.end(buffer);
+  });
+};
+
+============================================================
+FILE: backend/src/services/nearbyPlace.service.ts
+============================================================
+import prisma from "../config/db"
+
+import type {
+  CreateNearbyPlaceInput,
+  UpdateNearbyPlaceInput,
+} from "../../../shared/schema/nearbyPlace.schema"
+// CREATE
+export const createNearbyPlace = async (
+  propertyId: number,
+  landlordId: number,
+  data: CreateNearbyPlaceInput
+) => {
+  // Check that the property belongs to this landlord
+  const property = await prisma.property.findFirst({
+    where: {
+      id: propertyId,
+      landlordId,
+    },
+  })
+
+  if (!property) return null
+
+  return prisma.nearbyPlace.create({
+    data: {
+      ...data,
+      propertyId,
+    },
+  })
+}
+
+// GET ALL
+export const getNearbyPlaces = async (propertyId: number) => {
+  return prisma.nearbyPlace.findMany({
+    where: {
+      propertyId,
+    },
+    orderBy: {
+      name: "asc",
+    },
+  })
+}
+
+// UPDATE
+export const updateNearbyPlace = async (
+  nearbyPlaceId: number,
+  landlordId: number,
+  data: UpdateNearbyPlaceInput
+) => {
+  // Make sure this nearby place belongs to a property owned by the landlord
+  const nearbyPlace = await prisma.nearbyPlace.findFirst({
+    where: {
+      id: nearbyPlaceId,
+      property: {
+        landlordId,
+      },
+    },
+  })
+
+  if (!nearbyPlace) return null
+
+  return prisma.nearbyPlace.update({
+    where: {
+      id: nearbyPlaceId,
+    },
+    data,
+  })
+}
+
+// DELETE
+export const deleteNearbyPlace = async (
+  nearbyPlaceId: number,
+  landlordId: number
+) => {
+  const nearbyPlace = await prisma.nearbyPlace.findFirst({
+    where: {
+      id: nearbyPlaceId,
+      property: {
+        landlordId,
+      },
+    },
+  })
+
+  if (!nearbyPlace) return null
+
+  return prisma.nearbyPlace.delete({
+    where: {
+      id: nearbyPlaceId,
+    },
+  })
+}
+
+============================================================
+FILE: backend/src/services/property.service.ts
+============================================================
+import { Prisma } from "@prisma/client";
+import { AppError } from "../errors/errors";
+import { handlePrismaError } from "../utils/handlePrismaError";
+import prisma from "../config/db";
+import { CreatePropertyInput,UpdatePropertyInput } from "@shared/schema/property.schema";
+import {GenderRestriction} from "@prisma/client"
+import cloudinary from "../config/cloudinary";
+import { uploadImage } from "./cloudinary.service";
+
+/*
+ TODO
+ Change property schema 
+ Change property type to accomodate new schema
+ Fix all services + controllers for property
+
+*/
+export const getAllProperties = async () => {
+  try {
+    return await prisma.property.findMany({include:{images:true}});
+  } catch (error) {
+    //when console login the error it works but not when handling it.
+    throw handlePrismaError(error);
+  }
+};
+export const getAllbyId =async(id:number)=>{
+  try {
+    return await prisma.property.findMany({where:{landlordId:id},include:{images:true,nearbyPlaces:true}})
+  } catch (error) {
+    throw handlePrismaError(error);
+  }
+}
+export const getPropertyById = async (id: number) => {
+  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true,nearbyPlaces:true,user:true
+
+  }});
+  if (!property) throw new AppError("Property not found", 404);
+  return property;
+};
+
+type PropertyImage = {
+  url: string;
+  publicId: string;
+};
+
+export const addProperty = async (
+  data: CreatePropertyInput,
+  userId: number,
+  images: PropertyImage[]
+) => {
+  try {
+    const {
+      availableFrom,
+      nearbyPlaces = [],
+      ...rest
+    } = data
+
+    return await prisma.property.create({
+      data: {
+        ...rest,
+        availableFrom: new Date(availableFrom),
+
+        user: {
+          connect: { id: userId },
+        },
+
+        images: {
+          create: images,
+        },
+
+        nearbyPlaces: {
+          create: nearbyPlaces,
+        },
+      },
+      include: {
+        images: true,
+        nearbyPlaces: true,
+      },
+    })
+  } catch (error) {
+    throw handlePrismaError(error)
+  }
+}
+export const deletePropertyById = async (id: number) => {
+  try {
+    // Find property and its images
+    const property = await prisma.property.findUnique({
+      where: { id },
+      include: {
+        images: {
+          select: {
+            publicId: true,
+          },
+        },
+      },
+    });
+
+    if (!property) {
+      throw new AppError("Property not found", 404);
+    }
+
+    // Delete property from database
+    await prisma.property.delete({
+      where: { id },
+    });
+
+    // Delete images from Cloudinary
+    const deletionResults = await Promise.allSettled(
+      property.images.map((image) =>
+        cloudinary.uploader.destroy(image.publicId)
+      )
+    );
+
+    console.log("Cloudinary deletion results:", deletionResults);
+
+    return { success: true };
+  } catch (error) {
+    throw handlePrismaError(error);
+  }
+};
+
+
+
+
+export const updateProperty = async (
+  id: number,
+  userId: number,
+  data: UpdatePropertyInput,
+  newFiles: Express.Multer.File[],
+  removedImages: string[],
+  imageCaptions: string[],
+  updatedImageCaptions: {
+    publicId: string
+    caption: string
+  }[]
+) => {
+  // 1. Find property and check ownership
+  const property = await prisma.property.findUnique({
+    where: { id },
+    include: {
+      images: {
+        select: { publicId: true },
+      },
+    },
+  })
+
+  if (!property) {
+    throw new AppError("Property not found", 404)
+  }
+
+  if (property.landlordId !== userId) {
+    throw new AppError("You are not authorized to update this property", 403)
+  }
+
+  // 2. Validate image removals
+  const existingPublicIds = property.images.map(
+    (image) => image.publicId
+  )
+
+  const invalidImages = removedImages.filter(
+    (publicId) => !existingPublicIds.includes(publicId)
+  )
+
+  if (invalidImages.length > 0) {
+    throw new AppError(
+      "One or more images do not belong to this property",
+      400
+    )
+  }
+
+  // 3. Validate image caption updates
+  const invalidCaptionImages = updatedImageCaptions.filter(
+    (image) =>
+      !existingPublicIds.includes(image.publicId) ||
+      removedImages.includes(image.publicId)
+  )
+
+  if (invalidCaptionImages.length > 0) {
+    throw new AppError(
+      "One or more images do not belong to this property or have been removed",
+      400
+    )
+  }
+
+  // 4. Upload new images to Cloudinary
+  const uploadedImages: PropertyImage[] = []
+
+  try {
+    const results = await Promise.all(
+      newFiles.map(async (file, index) => {
+        const result = await uploadImage(file.buffer)
+
+        return {
+          url: result.secure_url,
+          publicId: result.public_id,
+          caption: imageCaptions[index],
+        }
+      })
+    )
+
+    uploadedImages.push(...results)
+
+    // 5. Update property, images and nearby places in one transaction
+    const { availableFrom, nearbyPlaces, ...rest } = data
+
+    const updatedProperty = await prisma.$transaction(async (tx) => {
+
+      // Update existing image captions
+      for (const image of updatedImageCaptions) {
+        await tx.image.update({
+          where: {
+            publicId: image.publicId,
+          },
+          data: {
+            caption: image.caption,
+          },
+        })
+      }
+
+      // Synchronise nearby places only when provided
+      if (nearbyPlaces !== undefined) {
+        const existingPlaces = await tx.nearbyPlace.findMany({
+          where: { propertyId: id },
+        })
+
+        const submittedIds = nearbyPlaces
+          .filter((place) => place.id !== undefined)
+          .map((place) => place.id!)
+
+        // Prevent duplicate IDs in the submitted array
+        if (new Set(submittedIds).size !== submittedIds.length) {
+          throw new AppError(
+            "Duplicate nearby place IDs were submitted",
+            400
+          )
+        }
+
+        // Verify that all submitted IDs belong to this property
+        const existingIds = existingPlaces.map((place) => place.id)
+
+        const invalidPlaceIds = submittedIds.filter(
+          (placeId) => !existingIds.includes(placeId)
+        )
+
+        if (invalidPlaceIds.length > 0) {
+          throw new AppError(
+            "One or more nearby places do not belong to this property",
+            400
+          )
+        }
+
+        // Delete places omitted from the submitted array
+        const placesToDelete = existingPlaces
+          .filter((place) => !submittedIds.includes(place.id))
+          .map((place) => place.id)
+
+        if (placesToDelete.length > 0) {
+          await tx.nearbyPlace.deleteMany({
+            where: {
+              id: { in: placesToDelete },
+              propertyId: id,
+            },
+          })
+        }
+
+        // Update existing places and create new ones
+        for (const place of nearbyPlaces) {
+          const { id: placeId, ...placeData } = place
+
+          if (placeId !== undefined) {
+            await tx.nearbyPlace.update({
+              where: {
+                id: placeId,
+              },
+              data: placeData,
+            })
+          } else {
+            await tx.nearbyPlace.create({
+              data: {
+                ...placeData,
+                propertyId: id,
+              },
+            })
+          }
+        }
+      }
+
+      // Update property and images
+      return await tx.property.update({
+        where: { id },
+        data: {
+          ...rest,
+
+          ...(availableFrom !== undefined && {
+            availableFrom: new Date(availableFrom),
+          }),
+
+          images: {
+            create: uploadedImages,
+            deleteMany: {
+              publicId: { in: removedImages },
+            },
+          },
+        },
+        include: {
+          images: true,
+          nearbyPlaces: true,
+        },
+      })
+    })
+
+    // 6. Delete removed images from Cloudinary after DB transaction succeeds
+    await Promise.allSettled(
+      removedImages.map((publicId) =>
+        cloudinary.uploader.destroy(publicId)
+      )
+    )
+
+    return updatedProperty
+
+  } catch (error) {
+    // Clean up newly uploaded Cloudinary assets if DB update fails
+    await Promise.allSettled(
+      uploadedImages.map((image) =>
+        cloudinary.uploader.destroy(image.publicId)
+      )
+    )
+
+    throw handlePrismaError(error)
+  }
+}
+
+============================================================
+FILE: backend/src/services/saved-property.service.ts
+============================================================
+import prisma from "../config/db";
+
+export const saveProperty = async (
+  userId: number,
+  propertyId: number
+) => {
+  // Check whether the property exists
+  const property = await prisma.property.findUnique({
+    where: { id: propertyId },
+    select: { id: true },
+  });
+
+  if (!property) {
+    throw new Error("Property not found.");
+  }
+
+  // Create the saved property.
+  // The composite unique constraint prevents duplicates.
+  const savedProperty = await prisma.savedProperty.upsert({
+    where: {
+      userId_propertyId: {
+        userId,
+        propertyId,
+      },
+    },
+    update: {},
+    create: {
+      userId,
+      propertyId,
+    },
+  });
+
+  return savedProperty;
+};
+
+export const removeSavedProperty = async (
+  userId: number,
+  propertyId: number
+) => {
+  const result = await prisma.savedProperty.deleteMany({
+    where: {
+      userId,
+      propertyId,
+    },
+  });
+
+  return result.count > 0;
+};
+
+export const getSavedProperties = async (userId: number) => {
+  const savedProperties = await prisma.savedProperty.findMany({
+    where: { userId },
+    orderBy: {
+      createdAt: "desc",
+    },
+    include: {
+      property: {
+        include: {
+          images: true,
+          nearbyPlaces: true,
+          user: {
+            select: {
+              username: true,
+              number: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return savedProperties;
+};
+
+============================================================
+FILE: backend/src/services/user.service.ts
+============================================================
+import prisma from "../config/db"
+import { handlePrismaError } from "../utils/handlePrismaError"
+import type { updateUserInput } from "@shared/schema/user.schema"
+import * as bcrypt from "bcrypt-ts"
+import { AppError } from "../errors/errors"
+import { randomInt } from "crypto"
+
+import {
+  sendPasswordResetEmail,
+  sendPasswordResetSuccessEmail,
+} from "../mailtrap/emails"
+interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
+}
+export const getUser = async (id: number) => {
+  try {
+    return await prisma.user.findUnique({ where: { id } });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
+export const deleteUser = async (id: number) => {
+  try {
+    await prisma.user.delete({ where: { id } });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
+export const updateUser = async (
+  id: number,
+  data: updateUserInput
+) => {
+  try {
+    return await prisma.user.update({
+      where: { id },
+      data: {
+        ...data,
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        number: true,
+        role: true,
+      },
+    })
+  } catch (error) {
+    throw handlePrismaError(error)
+  }
+}
+// export const forgotPassword =async(email:string,data:ForgotPasswordInput)=>{
+//   try {
+//     const user=await prisma.user.update({where:{email:email},data})
+//     return user
+//   } catch (error) {
+//     handlePrismaError(error);
+//   }
+// }
+// export const resertPassword =async(email:string,data:ResetPasswordInput)=>{
+//   try {
+//     const user=await prisma.user.update({where:{email:email},data})
+//     return user
+//   } catch (error) {
+//     handlePrismaError(error);
+//   }
+// }
+export const changeUserPassword = async (
+  userId: number,
+  data: ChangePasswordInput
+) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      password: true,
+    },
+  })
+
+  if (!user) {
+    throw new AppError("User account not found.", 404)
+  }
+
+  const isPasswordCorrect = await bcrypt.compare(
+    data.currentPassword,
+    user.password
+  )
+
+  if (!isPasswordCorrect) {
+    throw new AppError("Your current password is incorrect.", 400)
+  }
+
+  const isSamePassword = await bcrypt.compare(
+    data.newPassword,
+    user.password
+  )
+
+  if (isSamePassword) {
+    throw new AppError(
+      "Your new password must be different from your current password.",
+      400
+    )
+  }
+
+  const hashedPassword = await bcrypt.hash(data.newPassword, 10)
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      password: hashedPassword,
+    },
+  })
+
+  return true
+}
+export const forgotPassword = async (email: string) => {
+  const normalizedEmail = email.trim().toLowerCase()
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { id: true, email: true },
+  })
+
+  // Do not reveal whether an account exists.
+  if (!user) return true
+
+  // Generate a cryptographically secure 5-digit OTP.
+  const otp = randomInt(10000, 100000).toString()
+
+  // Hash the OTP before storing it.
+  const otpHash = await bcrypt.hash(otp, 10)
+
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+  await prisma.passwordReset.upsert({
+    where: { email: normalizedEmail },
+    update: {
+      otpHash,
+      expiresAt,
+      attempts: 0,
+      createdAt: new Date(),
+    },
+    create: {
+      email: normalizedEmail,
+      otpHash,
+      expiresAt,
+      attempts: 0,
+    },
+  })
+
+  try {
+    await sendPasswordResetEmail(normalizedEmail, otp)
+  } catch (error) {
+    // Invalidate the OTP if email delivery fails.
+    await prisma.passwordReset.deleteMany({
+      where: { email: normalizedEmail },
+    })
+
+    throw error
+  }
+
+  return true
+}
+interface ResetPasswordInput {
+  email: string
+  otp: string
+  newPassword: string
+}
+
+interface ResetPasswordInput {
+  email: string
+  otp: string
+  newPassword: string
+}
+
+export const resetPassword = async (data: ResetPasswordInput) => {
+  const email = data.email.trim().toLowerCase()
+
+  const resetRecord = await prisma.passwordReset.findUnique({
+    where: { email },
+  })
+
+  if (!resetRecord) {
+    throw new AppError("Invalid or expired verification code.", 400)
+  }
+
+  if (resetRecord.expiresAt <= new Date()) {
+    await prisma.passwordReset.deleteMany({
+      where: { id: resetRecord.id },
+    })
+
+    throw new AppError("Your verification code has expired.", 400)
+  }
+
+  if (resetRecord.attempts >= 5) {
+    await prisma.passwordReset.deleteMany({
+      where: { id: resetRecord.id },
+    })
+
+    throw new AppError(
+      "Too many incorrect attempts. Please request a new code.",
+      429
+    )
+  }
+
+  const isValidOTP = await bcrypt.compare(
+    data.otp,
+    resetRecord.otpHash
+  )
+
+  if (!isValidOTP) {
+    const updatedRecord = await prisma.passwordReset.updateMany({
+      where: {
+        id: resetRecord.id,
+        attempts: { lt: 5 },
+      },
+      data: {
+        attempts: { increment: 1 },
+      },
+    })
+
+    if (updatedRecord.count === 0) {
+      throw new AppError(
+        "Too many incorrect attempts. Please request a new code.",
+        429
+      )
+    }
+
+    if (resetRecord.attempts + 1 >= 5) {
+      await prisma.passwordReset.deleteMany({
+        where: { id: resetRecord.id },
+      })
+
+      throw new AppError(
+        "Too many incorrect attempts. Please request a new code.",
+        429
+      )
+    }
+
+    throw new AppError("Incorrect verification code.", 400)
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      password: true,
+    },
+  })
+
+  if (!user) {
+    throw new AppError("User account not found.", 404)
+  }
+
+  const isSamePassword = await bcrypt.compare(
+    data.newPassword,
+    user.password
+  )
+
+  if (isSamePassword) {
+    throw new AppError(
+      "Your new password must be different from your old password.",
+      400
+    )
+  }
+
+  const hashedPassword = await bcrypt.hash(data.newPassword, 10)
+
+  await prisma.$transaction(async (tx) => {
+    const consumedOTP = await tx.passwordReset.deleteMany({
+      where: {
+        id: resetRecord.id,
+        otpHash: resetRecord.otpHash,
+        expiresAt: { gt: new Date() },
+        attempts: { lt: 5 },
+      },
+    })
+
+    if (consumedOTP.count !== 1) {
+      throw new AppError(
+        "Invalid or expired verification code.",
+        400
+      )
+    }
+
+    await tx.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword },
+    })
+  })
+
+  // Email confirmation is sent after the database transaction commits.
+  try {
+  await sendPasswordResetSuccessEmail(email)
+} catch (error) {
+  console.error("Password reset confirmation email failed:", error)
+}
+
+  return true
+}
+

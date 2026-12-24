@@ -1,0 +1,213 @@
+.
+├── backend
+│   ├── nodemon.json
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── prisma.config.ts
+│   ├── src
+│   │   ├── backup.sql
+│   │   ├── cloudinary
+│   │   ├── config
+│   │   │   ├── cloudinary.ts
+│   │   │   ├── db.ts
+│   │   │   └── mailtrap.ts
+│   │   ├── controller
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── nearbyPlace.controller.ts
+│   │   │   ├── property.controller.ts
+│   │   │   ├── saved-property.controller.ts
+│   │   │   └── user.contoller.ts
+│   │   ├── errors
+│   │   │   └── errors.ts
+│   │   ├── index.ts
+│   │   ├── mailtrap
+│   │   │   ├── emails.ts
+│   │   │   └── emailTemplates.ts
+│   │   ├── middleware
+│   │   │   ├── errorHandler.error.ts
+│   │   │   ├── protectRoute.ts
+│   │   │   ├── upload.ts
+│   │   │   └── validatingInput.ts
+│   │   ├── prisma
+│   │   │   └── schema.prisma
+│   │   ├── routes
+│   │   │   ├── auth.routes.ts
+│   │   │   ├── nearbyPlace.routes.ts
+│   │   │   ├── property.routes.ts
+│   │   │   ├── saved-property.routes.ts
+│   │   │   └── user.routes.ts
+│   │   ├── services
+│   │   │   ├── auth.service.ts
+│   │   │   ├── cloudinary.service.ts
+│   │   │   ├── nearbyPlace.service.ts
+│   │   │   ├── property.service.ts
+│   │   │   ├── saved-property.service.ts
+│   │   │   └── user.service.ts
+│   │   └── utils
+│   │       ├── apiResponce.ts
+│   │       ├── asyncHandler.ts
+│   │       ├── generateTokens.ts
+│   │       ├── generateToken.ts
+│   │       ├── handlePrismaError.ts
+│   │       └── multerUpload.ts
+│   ├── tsconfig.json
+│   └── tslint-to-eslint-config.log
+├── frontend
+│   ├── components.json
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── public
+│   │   ├── StayIn-logo.png
+│   │   └── StayIn.svg
+│   ├── README.md
+│   ├── src
+│   │   ├── App.tsx
+│   │   ├── assets
+│   │   │   ├── json-files.tsx
+│   │   │   └── react.svg
+│   │   ├── components
+│   │   │   ├── auth
+│   │   │   │   ├── login-form.tsx
+│   │   │   │   ├── search-form.tsx
+│   │   │   │   └── signup-form.tsx
+│   │   │   ├── errors
+│   │   │   │   ├── error-boundary.tsx
+│   │   │   │   └── error-page.tsx
+│   │   │   ├── layout
+│   │   │   │   ├── app-sidebar.tsx
+│   │   │   │   ├── footer2.tsx
+│   │   │   │   ├── main-layout.tsx
+│   │   │   │   ├── nav-main.tsx
+│   │   │   │   ├── nav-projects.tsx
+│   │   │   │   ├── nav-secondary.tsx
+│   │   │   │   ├── nav-user.tsx
+│   │   │   │   ├── site-header.tsx
+│   │   │   │   └── theme-provider.tsx
+│   │   │   ├── legal
+│   │   │   │   ├── cookie-consent.tsx
+│   │   │   │   ├── legal-layout.tsx
+│   │   │   │   └── PrivacyPolicy.tsx
+│   │   │   ├── manange
+│   │   │   │   └── manange-properites.tsx
+│   │   │   ├── mode-button.tsx
+│   │   │   ├── mode-toggle.tsx
+│   │   │   ├── morph-carousel.tsx
+│   │   │   ├── MorphSlider.tsx
+│   │   │   ├── paging.tsx
+│   │   │   ├── profile
+│   │   │   │   ├── change-password.tsx
+│   │   │   │   ├── delete-account-dialogue.tsx
+│   │   │   │   └── profile-form.tsx
+│   │   │   ├── property
+│   │   │   │   ├── contact-landlord.tsx
+│   │   │   │   ├── nearby-place-dialog.tsx
+│   │   │   │   ├── nearby-places-card.tsx
+│   │   │   │   ├── property-card.tsx
+│   │   │   │   ├── property-form.tsx
+│   │   │   │   ├── property-list-item.tsx
+│   │   │   │   ├── save-property-button.tsx
+│   │   │   │   └── share-property.tsx
+│   │   │   ├── search-filter.tsx
+│   │   │   ├── shadcnblocks
+│   │   │   │   └── logo.tsx
+│   │   │   └── ui
+│   │   │       ├── alert-dialog.tsx
+│   │   │       ├── avatar.tsx
+│   │   │       ├── badge.tsx
+│   │   │       ├── breadcrumb.tsx
+│   │   │       ├── button.tsx
+│   │   │       ├── calendar.tsx
+│   │   │       ├── card.tsx
+│   │   │       ├── checkbox.tsx
+│   │   │       ├── collapsible.tsx
+│   │   │       ├── context-menu.tsx
+│   │   │       ├── dialog.tsx
+│   │   │       ├── dropdown-menu.tsx
+│   │   │       ├── field.tsx
+│   │   │       ├── input.tsx
+│   │   │       ├── item.tsx
+│   │   │       ├── label.tsx
+│   │   │       ├── pagination.tsx
+│   │   │       ├── popover.tsx
+│   │   │       ├── radio-group.tsx
+│   │   │       ├── resizable.tsx
+│   │   │       ├── select.tsx
+│   │   │       ├── separator.tsx
+│   │   │       ├── sheet.tsx
+│   │   │       ├── sidebar.tsx
+│   │   │       ├── skeleton.tsx
+│   │   │       ├── switch.tsx
+│   │   │       ├── textarea.tsx
+│   │   │       ├── toggle.tsx
+│   │   │       └── tooltip.tsx
+│   │   ├── hooks
+│   │   │   ├── use-mobile.ts
+│   │   │   └── useNearbyPlaces.ts
+│   │   ├── index.css
+│   │   ├── lib
+│   │   │   ├── axios_instance.ts
+│   │   │   ├── format.ts
+│   │   │   ├── property-icons.tsx
+│   │   │   └── utils.ts
+│   │   ├── main.tsx
+│   │   ├── pages
+│   │   │   ├── Auth
+│   │   │   │   ├── Forgot-password.tsx
+│   │   │   │   ├── Sign-in.tsx
+│   │   │   │   ├── Sign-up.tsx
+│   │   │   │   └── VerifyEmail.tsx
+│   │   │   ├── Errors
+│   │   │   │   ├── forbidden-page.tsx
+│   │   │   │   ├── not-found-page.tsx
+│   │   │   │   ├── project-structure.txt
+│   │   │   │   ├── server-error-page.tsx
+│   │   │   │   └── unauthorized-page.tsx
+│   │   │   ├── Home.tsx
+│   │   │   ├── Legal
+│   │   │   │   ├── CookiePolicy.tsx
+│   │   │   │   └── Terms.tsx
+│   │   │   ├── Manange
+│   │   │   │   ├── Edit.tsx
+│   │   │   │   ├── Manange.tsx
+│   │   │   │   └── Upload.tsx
+│   │   │   ├── Profile
+│   │   │   │   └── Profile.tsx
+│   │   │   └── Property
+│   │   │       ├── Property.tsx
+│   │   │       └── SavedProperties.tsx
+│   │   ├── routes.ts
+│   │   ├── schema
+│   │   │   └── auth-form.schema.ts
+│   │   ├── services
+│   │   │   ├── nearby-place.service.tsx
+│   │   │   └── user.service.tsx
+│   │   ├── store
+│   │   │   ├── types
+│   │   │   │   ├── authTypes.tsx
+│   │   │   │   └── userTypes.tsx
+│   │   │   ├── useAuthStore.tsx
+│   │   │   ├── useSavedPropertyStore.tsx
+│   │   │   └── useUserStore.tsx
+│   │   └── types
+│   │       └── property
+│   │           └── property.tsx
+│   ├── tsconfig.app.json
+│   ├── tsconfig.json
+│   ├── tsconfig.node.json
+│   └── vite.config.ts
+├── package.json
+├── package-lock.json
+├── project-structure.txt
+├── README.md
+└── shared
+    └── schema
+        ├── amenity.schema.ts
+        ├── auth.schema.ts
+        ├── comment.schema.ts
+        ├── nearbyPlace.schema.ts
+        ├── property.schema.ts
+        └── user.schema.ts
+
+44 directories, 167 files

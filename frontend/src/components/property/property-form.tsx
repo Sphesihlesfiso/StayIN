@@ -57,15 +57,10 @@ import {
   type PropertyImageUpload,
 } from "../../types/property/property"
 import {
-  createPropertySchema,
   PROPERTY_TYPES,
   GENDER_TYPES,
   propertyFormSchema,
 } from "../../../../shared/schema/property.schema"
-
-// -----------------------------
-// VALIDATION
-// -----------------------------
 
 const MAX_IMAGES = 5
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]

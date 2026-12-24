@@ -14,32 +14,20 @@ import { ContactLandlord } from "@/components/property/contact-landlord"
 import { getAmenityIcon, getRuleIcon } from "@/lib/property-icons"
 
 import { useState, useEffect } from "react"
-import {
-  createPropertySchema,
-  propertyImageSchema,
-} from "../../../shared/schema/property.schema"
-import type { z } from "zod"
+
 import { api } from "@/lib/axios_instance"
 import { useParams } from "react-router"
 import { ShieldCheck, Sparkles } from "lucide-react"
 import { NearbyPlacesCard } from "@/components/property/nearby-places-card"
+import { type PropertyResponse } from "@/types/property/property"
+import { type ImageInput } from "@/types/property/property"
 
-type propertyInput = z.infer<typeof createPropertySchema>
-type PropertyDetails = propertyInput & {
-  id: number
-  landlordId: number
-  images: imageInput[]
-  user: {
-    number: number
-    username: string
-  }
-}
+import { formatDate } from "@/lib/format"
 
-type imageInput = z.infer<typeof propertyImageSchema>
 export default function Property() {
   const [loading, setLoading] = useState(false)
-  const [property, setProperty] = useState<PropertyDetails | null>(null)
-  const [images, setImages] = useState<imageInput[]>([])
+  const [property, setProperty] = useState<PropertyResponse | null>(null)
+  const [images, setImages] = useState<ImageInput[]>([])
   const { id } = useParams()
 
   useEffect(() => {
@@ -67,12 +55,6 @@ export default function Property() {
   }
   const formatPropertyType = (type: string) => type.replaceAll("_", " ")
 
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleDateString("en-ZA", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    })
   return (
     <div className="min-h-screen bg-background">
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -83,8 +65,12 @@ export default function Property() {
             {/* Property images */}
             <section>
               <div className="h-[280px] overflow-hidden rounded-xl sm:h-[400px] lg:h-[500px]">
+                "
                 <MorphSlider
-                  items={images}
+                  items={images.map((image) => ({
+                    url: image.url,
+                    caption: image.caption ?? undefined,
+                  }))}
                   transition="melt"
                   intensity={0.55}
                   aberration={0.35}
@@ -392,7 +378,7 @@ export default function Property() {
 
               <CardFooter className="flex flex-col gap-3">
                 <ShareProperty
-                  propertyId={property.id}
+                  propertyId={String(property.id)}
                   propertyTitle={property.title}
                   propertyAddress={`${property.address}, ${property.suburb}, ${property.town}`}
                   monthlyRent={Number(property.monthlyRent)}

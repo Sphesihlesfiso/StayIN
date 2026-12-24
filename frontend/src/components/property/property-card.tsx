@@ -2,11 +2,9 @@ import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { MapPin, ArrowUpRight } from "lucide-react"
 import { useNavigate } from "react-router"
-import { type Property } from "../../../../shared/schema/property.schema"
 
-interface CardImageProps {
-  input: Property
-}
+import SavePropertyButton from "@/components/property/save-property-button"
+import { type CardImageProps } from "@/types/property/property"
 
 export function CardImage({ input }: CardImageProps) {
   const navigate = useNavigate()
@@ -18,12 +16,20 @@ export function CardImage({ input }: CardImageProps) {
       onClick={() => navigate(`/properties/${input.id}`)}
     >
       {/* Property Image */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden">
+      <div className="relative aspect-4/3 w-full overflow-hidden">
         <img
           src={mainImage?.url ?? "/placeholder-property.jpg"}
           alt={mainImage?.caption ?? input.title}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
+
+        {/* Save Property Button */}
+        <div
+          className="absolute top-3 left-3 z-10"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <SavePropertyButton propertyId={input.id} />
+        </div>
 
         {/* Rent */}
         <div className="absolute bottom-3 left-3">
@@ -67,7 +73,7 @@ export function CardImage({ input }: CardImageProps) {
           <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
         </div>
 
-        <div className="flex items-center justify-between border-t pt-3">
+        <div className="flex items-center justify-between pt-3">
           <span className="text-xs font-medium text-muted-foreground capitalize">
             {input.propertyType.replaceAll("_", " ")}
           </span>

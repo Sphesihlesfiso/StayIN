@@ -1,5 +1,5 @@
 import { LoginForm } from "@/components/auth/login-form"
-import { type LoginUserInput } from "../../../shared/schema/auth.schema"
+import { type LoginUserInput } from "../../../../shared/schema/auth.schema"
 import { useAuthStore } from "@/store/useAuthStore"
 import { useNavigate } from "react-router"
 import { toast } from "react-hot-toast"

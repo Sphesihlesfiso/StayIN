@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { toast } from "react-hot-toast"
 
 interface SharePropertyProps {
-  propertyId: number
+  propertyId: string
   propertyTitle: string
   propertyAddress: string
   monthlyRent: number
@@ -77,7 +77,7 @@ export function ShareProperty({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger>
         <Button variant="outline" className="gap-2">
           <Share2 className="h-4 w-4" />
           Share

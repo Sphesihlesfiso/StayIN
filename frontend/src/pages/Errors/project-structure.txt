@@ -1,0 +1,8 @@
+.
+├── forbidden-page.tsx
+├── not-found-page.tsx
+├── project-structure.txt
+├── server-error-page.tsx
+└── unauthorized-page.tsx
+
+1 directory, 5 files

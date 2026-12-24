@@ -6,20 +6,26 @@ import { Toaster } from "react-hot-toast"
 import { ThemeProvider } from "@/components/layout/theme-provider"
 import MainLayout from "@/components/layout/main-layout"
 import Home from "./pages/Home"
-import Property from "./pages/Property"
-import EditProperty from "./pages/Edit"
-import Upload from "./pages/Upload"
-import LoginPage from "./pages/Sign-in"
-import SignupPage from "./pages/Sign-up"
-import ManageProperty from "./pages/Manange"
-import Profile from "@/pages/Profile"
+import Property from "./pages/Property/Property"
+import EditProperty from "./pages/Manange/Edit"
+import Upload from "./pages/Manange/Upload"
+import LoginPage from "./pages/Auth/Sign-in"
+import SignupPage from "./pages/Auth/Sign-up"
+import ManageProperty from "./pages/Manange/Manange"
+import Profile from "@/pages/Profile/Profile"
 import { useAuthStore } from "./store/useAuthStore"
 import { CookieConsent } from "./components/legal/cookie-consent"
 import PrivacyPolicy from "./components/legal/PrivacyPolicy"
-import CookiePolicy from "./pages/CookiePolicy"
-import Terms from "./pages/Terms"
-import ForgotPassword from "./pages/Forgot-password"
-import { VerifyEmail } from "./pages/VerifyEmail"
+import CookiePolicy from "./pages/Legal/CookiePolicy"
+import Terms from "./pages/Legal/Terms"
+import ForgotPassword from "./pages/Auth/Forgot-password"
+import { VerifyEmail } from "./pages/Auth/VerifyEmail"
+import NotFoundPage from "@/pages/Errors/not-found-page"
+import UnauthorizedPage from "@/pages/Errors/unauthorized-page"
+import ForbiddenPage from "@/pages/Errors/forbidden-page"
+import ServerErrorPage from "@/pages/Errors/server-error-page"
+import ErrorBoundary from "@/components/errors/error-boundary"
+import SavedProperties from "@/pages/Property/SavedProperties"
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { authUser } = useAuthStore()
 
@@ -55,6 +61,9 @@ function AppRoutes() {
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/cookie-policy" element={<CookiePolicy />} />
       <Route element={<MainLayout />}>
+        <Route path="/401" element={<UnauthorizedPage />} />
+        <Route path="/403" element={<ForbiddenPage />} />
+        <Route path="/500" element={<ServerErrorPage />} />
         <Route path="/" element={<Home />} />
         <Route path="/properties/:id" element={<Property />} />
 
@@ -93,9 +102,17 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/saved-properties"
+          element={
+            <ProtectedRoute>
+              <SavedProperties />
+            </ProtectedRoute>
+          }
+        />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
@@ -103,11 +120,14 @@ function AppRoutes() {
 export function App() {
   return (
     <ThemeProvider>
-      <Toaster position="top-center" />
-      <BrowserRouter>
-        <AppRoutes />
-        <CookieConsent />
-      </BrowserRouter>
+      <ErrorBoundary>
+        <Toaster position="top-center" />
+
+        <BrowserRouter>
+          <AppRoutes />
+          <CookieConsent />
+        </BrowserRouter>
+      </ErrorBoundary>
     </ThemeProvider>
   )
 }

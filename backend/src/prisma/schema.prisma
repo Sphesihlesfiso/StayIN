@@ -67,11 +67,12 @@ model Property {
   genderPreferences GenderRestriction
   propertyType      PropertyType
 
-  rules        String[]
-  amenities    String[]
-  images       Image[]
-  nearbyPlaces NearbyPlace[]
-  user         User          @relation(fields: [landlordId], references: [id])
+  rules         String[]
+  amenities     String[]
+  images        Image[]
+  nearbyPlaces  NearbyPlace[]
+  user          User            @relation(fields: [landlordId], references: [id])
+  SavedProperty SavedProperty[]
 }
 
 model Image {
@@ -82,7 +83,8 @@ model Image {
   createdAt DateTime @default(now())
 
   propertyId Int
-  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  property   Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  savedBy    SavedProperty[]
 }
 
 model User {
@@ -93,6 +95,7 @@ model User {
   role              Role               @default(TENANT)
   //Comment  Comment[]
   Properties        Property[]
+  savedProperties   SavedProperty[]
   number            String?
   emailVerified     Boolean            @default(false)
   emailVerification EmailVerification?
@@ -150,4 +153,19 @@ model EmailVerification {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavedProperty {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  propertyId Int
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  Image    Image?   @relation(fields: [imageId], references: [id])
+  imageId  Int?
+
+  @@unique([userId, propertyId])
+  @@index([userId])
 }

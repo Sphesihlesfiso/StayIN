@@ -100,7 +100,7 @@ export function NearbyPlaceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[450px]">
+      <DialogContent className="sm:max-w-450px">
         <DialogHeader>
           <DialogTitle>
             {isEditing ? "Edit nearby place" : "Add nearby place"}

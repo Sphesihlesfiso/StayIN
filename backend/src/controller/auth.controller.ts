@@ -44,28 +44,31 @@ export const registerUser = asyncHandler(
   }
 )
 
-export const loginUser = asyncHandler(async (req: Request, res: Response) => {
-    try {
-        const parsed = loginUserSchema.safeParse(req.body);
-        console.log("Validation",req.body)
-        console.log("Content-Type:", req.headers["content-type"]);
-console.log("Request body:", req.body);
-        if (!parsed.success) {
-        return res.status(400).json(validationError(parsed.error.issues));
-        }
-        console.log("Validation",req.body)
-        const user=await signIn(parsed.data);
-        if (user){
-            generateWebTokens(user.id,res)
-            
-            res.status(200).json(successResponse(user, "Loged in user."));
-        }
-    } catch (error) {
-        res.status(400).json(errorResponse("Failed to login user."))
-    }
- 
-});
+export const loginUser = asyncHandler(
+  async (req: Request, res: Response) => {
+    const parsed = loginUserSchema.safeParse(req.body)
 
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      )
+    }
+
+    const user = await signIn(parsed.data)
+
+    if (!user) {
+      return res.status(401).json(
+        errorResponse("Invalid email or password.")
+      )
+    }
+
+    generateWebTokens(user.id, res)
+
+    return res.status(200).json(
+      successResponse(user, "Successfully logged in.")
+    )
+  }
+)
 export const logoutUser =asyncHandler(async(req:Request,res:Response)=> {
     try {
         res.cookie("jwt","",{maxAge:0});
@@ -76,14 +79,19 @@ export const logoutUser =asyncHandler(async(req:Request,res:Response)=> {
     }
     }
 )
-export const checkAuth =asyncHandler((req:Request,res:Response)=>{
-    try {
-        
-        res.status(200).json(req.user)
-    } catch (error) {
-        console.log("Error in the check auth controller",error)
+export const checkAuth = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.user) {
+      return res.status(401).json(
+        errorResponse("Unauthorized. Please sign in.")
+      )
     }
-})
+
+    return res.status(200).json(
+      successResponse(req.user, "Authenticated user.")
+    )
+  }
+)
 export const forgotPassword = asyncHandler(
   async (req: Request, res: Response) => {
     const parsed = forgotPasswordSchema.safeParse(req.body)
