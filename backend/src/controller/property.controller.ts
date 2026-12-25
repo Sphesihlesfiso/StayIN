@@ -1,5 +1,5 @@
+import type { Request, Response } from "express";
 
-import { Request, Response } from "express";
 import {
   addProperty,
   getAllProperties,
@@ -8,18 +8,21 @@ import {
   updateProperty,
   getAllbyId,
 } from "../services/property.service";
+
 import { asyncHandler } from "../utils/asyncHandler";
-import { successResponse, errorResponse, validationError } from "../utils/apiResponce";
-import { uploadImage } from '../services/cloudinary.service';
+import {
+  successResponse,
+  validationError,
+} from "../utils/apiResponce";
+
+import { uploadImage } from "../services/cloudinary.service";
+import cloudinary from "../config/cloudinary";
+import { AppError } from "../errors/errors";
 
 import {
-
   createPropertySchema,
   updatePropertySchema,
 } from "@shared/schema/property.schema";
-import { success } from "zod";
-
-
 export const fetchAllProperties = asyncHandler(
   async (req: Request, res: Response) => {
     const properties = await getAllProperties();
@@ -34,19 +37,21 @@ export const getUniqueProperty = asyncHandler(
     res.status(200).json(successResponse(property, "Property found"));
   },
 );
-export const getAllpropertiesByLandlord=asyncHandler(async(req:Request,res:Response)=>{
-  const id = req.user?.id
-  console.log(req.user)
-     if (!id) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required",
-      })
+export const getAllpropertiesByLandlord = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
     }
 
-  const properties=await getAllbyId(id)
-  res.status(200).json(successResponse(properties, "Properties found"));
-})
+    const properties = await getAllbyId(userId);
+
+    return res.status(200).json(
+      successResponse(properties, "Properties found."),
+    );
+  },
+);
 
 
 
@@ -67,7 +72,11 @@ export const uploadProperty = asyncHandler(
 
     // 2. Validate property data
     const parsed = createPropertySchema.safeParse(raw);
+    const userId = req.user?.id;
 
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
+    }
     if (!parsed.success) {
       return res.status(400).json(
         validationError(parsed.error.issues)
@@ -111,9 +120,10 @@ export const uploadProperty = asyncHandler(
       });
     }
 
-    // 6. Upload images to Cloudinary
+  
+   // 6. Upload images to Cloudinary
     const uploadedImages = await Promise.all(
-      files.map((file) => uploadImage(file.buffer))
+      files.map((file) => uploadImage(file.buffer)),
     );
 
     // 7. Combine image URLs, public IDs and captions
@@ -123,29 +133,40 @@ export const uploadProperty = asyncHandler(
       caption: imageCaptions[index].trim(),
     }));
 
-    // 8. Get authenticated user ID
-    const userId = req.user?.id; // Replace with authenticated user ID
-    if (!userId){
-      return res.status(401).json({success:false,message:"Not authorised"})
-    }
-    // 9. Save property and associated images
-    const newProperty = await addProperty(
-      parsed.data,
-      userId,
-      imageData
-    );
+    // 8. Save property and associated images
+    try {
+      const newProperty = await addProperty(
+        parsed.data,
+        userId,
+        imageData,
+      );
 
-    // 10. Return response
-    res.status(201).json(
-      successResponse(newProperty, "Property created")
-    );
+      return res.status(201).json(
+        successResponse(newProperty, "Property created successfully."),
+      );
+    } catch (error) {
+      // Remove uploaded images if database creation fails.
+      await Promise.allSettled(
+        uploadedImages.map((image) =>
+          cloudinary.uploader.destroy(image.public_id),
+        ),
+      );
+
+      throw error;
+    }
   }
 );
 
 export const deleteProperty = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
-    await deletePropertyById(id);
+    const userId = req.user?.id;
+
+  if (!userId) {
+    throw new AppError("Authentication required.", 401);
+  }
+
+  await deletePropertyById(id, userId);
     res.status(204).send();
   },
 );

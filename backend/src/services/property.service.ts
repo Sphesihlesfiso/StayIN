@@ -1,58 +1,76 @@
-import { Prisma } from "@prisma/client";
+import type { CreatePropertyInput, UpdatePropertyInput } from "@shared/schema/property.schema";
+
 import { AppError } from "../errors/errors";
 import { handlePrismaError } from "../utils/handlePrismaError";
 import prisma from "../config/db";
-import { CreatePropertyInput,UpdatePropertyInput } from "@shared/schema/property.schema";
-import {GenderRestriction} from "@prisma/client"
 import cloudinary from "../config/cloudinary";
 import { uploadImage } from "./cloudinary.service";
-
-/*
- TODO
- Change property schema 
- Change property type to accomodate new schema
- Fix all services + controllers for property
-
-*/
-export const getAllProperties = async () => {
-  try {
-    return await prisma.property.findMany({include:{images:true}});
-  } catch (error) {
-    //when console login the error it works but not when handling it.
-    throw handlePrismaError(error);
-  }
-};
-export const getAllbyId =async(id:number)=>{
-  try {
-    return await prisma.property.findMany({where:{landlordId:id},include:{images:true,nearbyPlaces:true}})
-  } catch (error) {
-    throw handlePrismaError(error);
-  }
-}
-export const getPropertyById = async (id: number) => {
-  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true,nearbyPlaces:true,user:true
-
-  }});
-  if (!property) throw new AppError("Property not found", 404);
-  return property;
-};
 
 type PropertyImage = {
   url: string;
   publicId: string;
+  caption?: string;
+};
+export const getAllProperties = async () => {
+  try {
+    return await prisma.property.findMany({
+      include: { images: true },
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
+export const getAllbyId = async (id: number) => {
+  try {
+    return await prisma.property.findMany({
+      where: { landlordId: id },
+      include: {
+        images: true,
+        nearbyPlaces: true,
+      },
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
+
+
+
+
+export const getPropertyById = async (id: number) => {
+  const property = await prisma.property.findUnique({
+    where: { id },
+    include: {
+      images: true,
+      nearbyPlaces: true,
+      user: {
+        select: {
+          id: true,
+          username: true,
+          number: true,
+        },
+      },
+    },
+  });
+
+  if (!property) {
+    throw new AppError("Property not found.", 404);
+  }
+
+  return property;
+};
 export const addProperty = async (
   data: CreatePropertyInput,
   userId: number,
-  images: PropertyImage[]
+  images: PropertyImage[],
 ) => {
   try {
     const {
       availableFrom,
       nearbyPlaces = [],
       ...rest
-    } = data
+    } = data;
 
     return await prisma.property.create({
       data: {
@@ -75,14 +93,16 @@ export const addProperty = async (
         images: true,
         nearbyPlaces: true,
       },
-    })
+    });
   } catch (error) {
-    throw handlePrismaError(error)
+    handlePrismaError(error);
   }
-}
-export const deletePropertyById = async (id: number) => {
+};
+export const deletePropertyById = async (
+  id: number,
+  userId: number,
+) => {
   try {
-    // Find property and its images
     const property = await prisma.property.findUnique({
       where: { id },
       include: {
@@ -95,26 +115,41 @@ export const deletePropertyById = async (id: number) => {
     });
 
     if (!property) {
-      throw new AppError("Property not found", 404);
+      throw new AppError("Property not found.", 404);
     }
 
-    // Delete property from database
+    // Verify ownership before deletion.
+    if (property.landlordId !== userId) {
+      throw new AppError(
+        "You are not authorized to delete this property.",
+        403,
+      );
+    }
+
     await prisma.property.delete({
       where: { id },
     });
 
-    // Delete images from Cloudinary
-    const deletionResults = await Promise.allSettled(
+    // Delete Cloudinary images after the database deletion.
+    const results = await Promise.allSettled(
       property.images.map((image) =>
-        cloudinary.uploader.destroy(image.publicId)
-      )
+        cloudinary.uploader.destroy(image.publicId),
+      ),
     );
 
-    console.log("Cloudinary deletion results:", deletionResults);
+    const failedDeletions = results.filter(
+      (result) => result.status === "rejected",
+    );
+
+    if (failedDeletions.length > 0) {
+      console.error(
+        `${failedDeletions.length} Cloudinary image(s) could not be deleted.`,
+      );
+    }
 
     return { success: true };
   } catch (error) {
-    throw handlePrismaError(error);
+    handlePrismaError(error);
   }
 };
 
@@ -325,6 +360,6 @@ export const updateProperty = async (
       )
     )
 
-    throw handlePrismaError(error)
+    handlePrismaError(error)
   }
 }

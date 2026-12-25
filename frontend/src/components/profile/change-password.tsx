@@ -3,6 +3,8 @@ import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Eye, EyeOff, Lock } from "lucide-react"
+import axios from "axios"
+import { toast } from "react-hot-toast"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,10 +37,26 @@ export function ChangePasswordForm() {
   })
 
   const onSubmit = async (data: PasswordFormValues) => {
-    console.log("Password change:", data)
-    changePassword(data)
-    // We'll connect this to the backend later.
-    form.reset()
+    try {
+      await changePassword({
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword,
+      })
+
+      toast.success("Your password has been updated successfully.")
+
+      form.reset()
+    } catch (error) {
+      console.error("Password update failed:", error)
+
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null
+
+      toast.error(
+        message || "Failed to update your password. Please try again."
+      )
+    }
   }
 
   return (
@@ -53,6 +71,7 @@ export function ChangePasswordForm() {
             placeholder="Enter current password"
             {...form.register("currentPassword")}
           />
+
           <button
             type="button"
             onClick={() => setShowPasswords(!showPasswords)}
@@ -79,6 +98,7 @@ export function ChangePasswordForm() {
             placeholder="Enter new password"
             {...form.register("newPassword")}
           />
+
           {form.formState.errors.newPassword && (
             <p className="text-sm text-destructive">
               {form.formState.errors.newPassword.message}
@@ -94,6 +114,7 @@ export function ChangePasswordForm() {
             placeholder="Confirm new password"
             {...form.register("confirmPassword")}
           />
+
           {form.formState.errors.confirmPassword && (
             <p className="text-sm text-destructive">
               {form.formState.errors.confirmPassword.message}
@@ -105,7 +126,7 @@ export function ChangePasswordForm() {
       <div className="flex justify-end">
         <Button type="submit" disabled={form.formState.isSubmitting}>
           <Lock className="mr-2 h-4 w-4" />
-          Update Password
+          {form.formState.isSubmitting ? "Updating..." : "Update Password"}
         </Button>
       </div>
     </form>

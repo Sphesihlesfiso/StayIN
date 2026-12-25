@@ -9,7 +9,6 @@ export interface UpdateUserInput {
 export interface ChangePasswordInput {
   currentPassword: string
   newPassword: string
-  confirmPassword: string
 }
 
 export const getUserProfile = async (): Promise<User> => {
@@ -17,13 +16,16 @@ export const getUserProfile = async (): Promise<User> => {
   return response.data.data
 }
 
+export interface UpdateUserProfileResponse extends User {
+  emailVerificationRequired: boolean
+}
+
 export const updateUserProfile = async (
   data: UpdateUserInput
-): Promise<User> => {
+): Promise<UpdateUserProfileResponse> => {
   const response = await api.patch("/users/me", data)
   return response.data.data
 }
-
 export const changePassword = async (data: ChangePasswordInput) => {
   const response = await api.patch("/users/me/password", data)
 

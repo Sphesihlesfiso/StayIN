@@ -16,6 +16,6 @@ router.post(
   upload.array("images", 5),
   uploadProperty
 );
-router.delete("/:id",validatePositiveIntegerParam(),deleteProperty)
+router.delete("/:id",protectRoute,validatePositiveIntegerParam(),deleteProperty)
 router.patch("/:id",validatePositiveIntegerParam(), protectRoute, upload.array("images", 5),updatePropertyById)
 export default router;

@@ -34,16 +34,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   logIn: async (loginData: LoginUserInput) => {
     try {
       set({ isLoggingIn: true })
-      const res = await api.post("auth/sign-in", loginData)
-      if (res.data.data.status != 404) {
-        set({ authUser: res.data.data })
-        return true
-      }
-      return false
+
+      const res = await api.post("/auth/sign-in", loginData)
+
+      set({ authUser: res.data.data })
+
+      return true
     } catch (error) {
-      set({ isLoggingIn: false })
-      console.log("Error in logIn", error)
-      return false
+      console.error("Login failed:", error)
+      throw error
     } finally {
       set({ isLoggingIn: false })
     }

@@ -13,7 +13,7 @@ export const errorResponse = (message: string) => ({
   data: null,
 });
 
-export const validationError = (errors: Record<string, unknown>) => ({
+export const validationError = (errors:  unknown) => ({
   success: false,
   message: "Input validation failed.",
   errors,

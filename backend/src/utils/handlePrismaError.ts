@@ -2,6 +2,11 @@ import { Prisma } from "@prisma/client";
 import { AppError } from "../errors/errors";
 
 export const handlePrismaError = (error: unknown): never => {
+  // Preserve application errors without logging them as Prisma errors.
+  if (error instanceof AppError) {
+    throw error;
+  }
+
   console.error("Prisma error:", error);
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {

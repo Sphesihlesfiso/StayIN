@@ -1,73 +1,84 @@
 import prisma from "../config/db";
+import { AppError } from "../errors/errors";
+import { handlePrismaError } from "../utils/handlePrismaError";
 
+// SAVE PROPERTY
 export const saveProperty = async (
   userId: number,
   propertyId: number
 ) => {
-  // Check whether the property exists
-  const property = await prisma.property.findUnique({
-    where: { id: propertyId },
-    select: { id: true },
-  });
+  try {
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId },
+      select: { id: true },
+    });
 
-  if (!property) {
-    throw new Error("Property not found.");
-  }
+    if (!property) {
+      throw new AppError("Property not found.", 404);
+    }
 
-  // Create the saved property.
-  // The composite unique constraint prevents duplicates.
-  const savedProperty = await prisma.savedProperty.upsert({
-    where: {
-      userId_propertyId: {
+    // The composite unique constraint prevents duplicate saves.
+    return await prisma.savedProperty.upsert({
+      where: {
+        userId_propertyId: {
+          userId,
+          propertyId,
+        },
+      },
+      update: {},
+      create: {
         userId,
         propertyId,
       },
-    },
-    update: {},
-    create: {
-      userId,
-      propertyId,
-    },
-  });
-
-  return savedProperty;
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
+// REMOVE SAVED PROPERTY
 export const removeSavedProperty = async (
   userId: number,
   propertyId: number
 ) => {
-  const result = await prisma.savedProperty.deleteMany({
-    where: {
-      userId,
-      propertyId,
-    },
-  });
+  try {
+    const result = await prisma.savedProperty.deleteMany({
+      where: {
+        userId,
+        propertyId,
+      },
+    });
 
-  return result.count > 0;
+    return result.count > 0;
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
+// GET SAVED PROPERTIES
 export const getSavedProperties = async (userId: number) => {
-  const savedProperties = await prisma.savedProperty.findMany({
-    where: { userId },
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      property: {
-        include: {
-          images: true,
-          nearbyPlaces: true,
-          user: {
-            select: {
-              username: true,
-              number: true,
+  try {
+    return await prisma.savedProperty.findMany({
+      where: { userId },
+      orderBy: {
+        createdAt: "desc",
+      },
+      include: {
+        property: {
+          include: {
+            images: true,
+            nearbyPlaces: true,
+            user: {
+              select: {
+                username: true,
+                number: true,
+              },
             },
           },
         },
       },
-    },
-  });
-
-  return savedProperties;
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };

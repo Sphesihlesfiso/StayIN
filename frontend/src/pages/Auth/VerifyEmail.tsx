@@ -18,8 +18,8 @@ import {
 import { useAuthStore } from "@/store/useAuthStore"
 interface LocationState {
   email?: string
+  fromProfileUpdate?: boolean
 }
-
 export function VerifyEmail() {
   const setAuthUser = useAuthStore((state) => state.setAuthUser)
   console.log(useAuthStore.getState())
@@ -28,6 +28,7 @@ export function VerifyEmail() {
 
   const locationState = location.state as LocationState | null
 
+  const isProfileUpdate = locationState?.fromProfileUpdate === true
   const [email, setEmail] = useState(locationState?.email ?? "")
   const [otp, setOtp] = useState("")
 
@@ -73,10 +74,13 @@ export function VerifyEmail() {
         otp,
       })
 
+      const isProfileUpdate = locationState?.fromProfileUpdate === true
+
       setAuthUser(response.data.data)
 
       toast.success("Your email has been verified successfully!")
-      navigate("/")
+
+      navigate(isProfileUpdate ? "/profile" : "/")
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to verify your email."))
       console.log(error)
@@ -117,11 +121,11 @@ export function VerifyEmail() {
       <Card className="w-full max-w-md border shadow-sm">
         <CardHeader className="space-y-5 text-center">
           <Link
-            to="/sign-up"
+            to={isProfileUpdate ? "/profile" : "/sign-up"}
             className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <FiArrowLeft />
-            Back to registration
+            {isProfileUpdate ? "Back to profile" : "Back to registration"}
           </Link>
 
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -132,8 +136,9 @@ export function VerifyEmail() {
             <CardTitle className="text-2xl">Verify your email</CardTitle>
 
             <CardDescription>
-              We've sent a five-digit verification code to your email address.
-              Enter it below to activate your StayIn account.
+              {isProfileUpdate
+                ? "We've sent a verification code to your new email address. Enter it below to confirm your email change."
+                : "We've sent a five-digit verification code to your email address. Enter it below to activate your StayIn account."}
             </CardDescription>
           </div>
         </CardHeader>

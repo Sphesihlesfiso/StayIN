@@ -10,7 +10,7 @@ import {
 import { api } from "../../lib/axios_instance"
 import { toast } from "react-hot-toast"
 import type { NearbyPlace } from "../../../../shared/schema/nearbyPlace.schema"
-
+import { useNavigate } from "react-router"
 interface PropertyImageItem {
   id: number
   url: string
@@ -23,6 +23,7 @@ export type EditableProperty = Partial<PropertyFormValues> & {
   images?: PropertyImageItem[] | null
   nearbyPlaces?: NearbyPlace[]
 }
+
 function toDateInputValue(value?: string | Date | null): string {
   if (!value) return ""
   const date = typeof value === "string" ? new Date(value) : value
@@ -33,6 +34,7 @@ function toDateInputValue(value?: string | Date | null): string {
 }
 
 export default function EditProperty() {
+  const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [property, setProperty] = useState<EditableProperty | null>(null)
   const [loading, setLoading] = useState(true)
@@ -142,6 +144,7 @@ export default function EditProperty() {
       )
       const res = await api.patch(`/properties/${id}`, formData)
       toast.success("Updated property.")
+      navigate("/manage/properties")
       return res.data.data
     } catch (error) {
       console.error("Property update failed:", error)

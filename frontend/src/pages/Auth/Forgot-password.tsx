@@ -40,9 +40,17 @@ export default function ForgotPassword() {
     return () => clearTimeout(timer)
   }, [cooldown])
 
-  const getErrorMessage = (error: unknown, fallback: string) => {
+  const getErrorMessage = (error: unknown, fallback: string): string => {
     if (axios.isAxiosError(error)) {
-      return error.response?.data?.message || fallback
+      const responseData = error.response?.data
+
+      if (typeof responseData?.message === "string") {
+        return responseData.message
+      }
+
+      if (typeof responseData?.error === "string") {
+        return responseData.error
+      }
     }
 
     return fallback

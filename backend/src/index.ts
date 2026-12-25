@@ -28,7 +28,7 @@ app.use("/users",userRoutes)
 
 
 app.use("/saved-properties", savedPropertyRoutes);
-
+app.use(errorHandler)
 app.listen(Port, () => {
   console.log(`Server is running on port ${Port}`);
 });

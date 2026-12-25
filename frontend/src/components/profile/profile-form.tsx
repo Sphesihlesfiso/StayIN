@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { updateUserProfile } from "@/services/user.service"
 import { toast } from "react-hot-toast"
-
+import { useNavigate } from "react-router"
 const profileSchema = z.object({
   username: z.string().min(4, "Username must be at least 4 characters"),
   email: z.email("Enter a valid email address"),
@@ -23,12 +23,13 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ user, onUserUpdated }: ProfileFormProps) {
+  const navigate = useNavigate()
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       username: user.username,
       email: user.email,
-      number: String(user.number),
+      number: String(user.number ?? ""),
     },
   })
 
@@ -44,13 +45,25 @@ export function ProfileForm({ user, onUserUpdated }: ProfileFormProps) {
         number: updatedUser.number ?? "",
       })
 
+      if (updatedUser.emailVerificationRequired) {
+        toast.success("Profile updated. Please verify your new email.")
+
+        navigate("/verify-email", {
+          state: {
+            email: updatedUser.email,
+            fromProfileUpdate: true,
+          },
+        })
+
+        return
+      }
+
       toast.success("Profile updated successfully.")
     } catch (error) {
       console.error("Profile update failed:", error)
       toast.error("Failed to update your profile.")
     }
   }
-
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">

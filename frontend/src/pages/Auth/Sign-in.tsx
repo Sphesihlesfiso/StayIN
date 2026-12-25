@@ -3,29 +3,38 @@ import { type LoginUserInput } from "../../../../shared/schema/auth.schema"
 import { useAuthStore } from "@/store/useAuthStore"
 import { useNavigate } from "react-router"
 import { toast } from "react-hot-toast"
-
+import axios from "axios"
 export default function LoginPage() {
   const navigate = useNavigate()
   const { logIn } = useAuthStore()
   async function handleLogin(data: LoginUserInput) {
-    console.log("data ", data)
-
     try {
       const allowed = await logIn(data)
-      console.log(allowed)
+
       if (allowed === true) {
-        toast.success("Succsessfully loged in")
+        toast.success("Successfully logged in")
         navigate("/")
       } else {
-        toast.error("The account does not exist please sign up.")
-        navigate("/sign-up")
+        toast.error("Unable to log in. Please try again.")
       }
     } catch (err) {
-      console.log(err)
-      toast.error("Failed to log in")
+      if (axios.isAxiosError(err)) {
+        console.log("HTTP status:", err.response?.status)
+        console.log("Backend response:", err.response?.data)
+
+        const message = err.response?.data?.message
+
+        toast.error(
+          typeof message === "string"
+            ? message
+            : "Failed to log in. Please try again."
+        )
+      } else {
+        console.error("Unexpected login error:", err)
+        toast.error("Something went wrong. Please try again.")
+      }
     }
   }
-
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-xl sm:p-8">
