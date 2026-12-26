@@ -23,6 +23,6 @@ router.post("/forgot-password", forgotPassword)
 router.post("/reset-password", resetPassword)
 router.post("/verify-email", verifyUserEmail)
 router.post("/resend-verification", resendVerification)
-router.get("/check", checkAuth)
+router.get("/check", protectRoute, checkAuth)
 
 export default router

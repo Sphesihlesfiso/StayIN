@@ -654,9 +654,7 @@ export default function MorphSlider({
       engineRef.current?.setPointer(px, 1 - py)
       active = engineRef.current?.beginDrag() ?? false
       if (active && el.setPointerCapture) {
-        try {
-          el.setPointerCapture(e.pointerId)
-        } catch {}
+        el.setPointerCapture(e.pointerId)
       }
     }
     const onMove = (e: PointerEvent) => {
@@ -728,8 +726,8 @@ export default function MorphSlider({
           className="morph-slider-caption pointer-events-none absolute bottom-[22px] left-[22px] z-[2] grid max-w-[70%]"
           aria-live="polite"
         >
-          {items.map((item, i) =>
-            item.caption ? (
+          {items.map((_, i) =>
+            _.caption ? (
               <span
                 key={i}
                 aria-hidden={i === index ? undefined : true}
@@ -739,7 +737,7 @@ export default function MorphSlider({
                     : "[transform:translateY(12px)] opacity-0 [filter:blur(6px)]"
                 }`}
               >
-                {item.caption}
+                {_.caption}
               </span>
             ) : null
           )}
@@ -791,7 +789,7 @@ export default function MorphSlider({
           role="tablist"
           aria-label="Slides"
         >
-          {items.map((item, i) => (
+          {items.map((_, i) => (
             <button
               key={i}
               type="button"

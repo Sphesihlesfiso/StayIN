@@ -26,11 +26,20 @@ import ForbiddenPage from "@/pages/Errors/forbidden-page"
 import ServerErrorPage from "@/pages/Errors/server-error-page"
 import ErrorBoundary from "@/components/errors/error-boundary"
 import SavedProperties from "@/pages/Property/SavedProperties"
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+type ProtectedRouteProps = {
+  children: React.ReactNode
+  allowedRoles?: ("LANDLORD" | "TENANT")[]
+}
+
+function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { authUser } = useAuthStore()
 
   if (!authUser) {
     return <Navigate to="/sign-in" replace />
+  }
+
+  if (allowedRoles && !allowedRoles.includes(authUser.role)) {
+    return <Navigate to="/403" replace />
   }
 
   return children
@@ -42,7 +51,17 @@ function AppRoutes() {
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      useAuthStore.getState().setAuthUser(null)
+    }
 
+    window.addEventListener("auth:session-expired", handleSessionExpired)
+
+    return () => {
+      window.removeEventListener("auth:session-expired", handleSessionExpired)
+    }
+  }, [])
   if (isCheckingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center">

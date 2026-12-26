@@ -19,11 +19,29 @@ api.interceptors.response.use(
     }
 
     const status = error.response.status
+    const requestUrl = error.config?.url || ""
 
     switch (status) {
-      case 401:
-        // Authentication errors are handled by the relevant auth flow.
+      case 401: {
+        const authEndpoints = [
+          "/auth/sign-in",
+          "/auth/sign-up",
+          "/auth/forgot-password",
+          "/auth/reset-password",
+          "/auth/verify-email",
+          "/auth/resend-verification",
+        ]
+
+        const isAuthEndpoint = authEndpoints.some((endpoint) =>
+          requestUrl.includes(endpoint)
+        )
+
+        if (!isAuthEndpoint && requestUrl !== "/auth/check") {
+          window.dispatchEvent(new Event("auth:session-expired"))
+        }
+
         break
+      }
 
       case 403:
         console.error("Forbidden: You don't have permission.")

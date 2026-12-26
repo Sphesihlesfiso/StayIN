@@ -48,7 +48,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
   logOut: async () => {
-    set({ authUser: null })
+    try {
+      await api.post("/auth/sign-out")
+    } catch (error) {
+      console.error("Logout request failed:", error)
+    } finally {
+      set({ authUser: null })
+    }
   },
   // updateUser: async (userData: updateUserInput) => {
   //   try {
@@ -91,4 +97,3 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   }, // },
 }))
-console.log("AUTH STORE FILE LOADED:", useAuthStore.getState())

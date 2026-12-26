@@ -27,8 +27,7 @@ import {
   createNearbyPlaceSchema,
   type NearbyPlace,
 } from "../../../../shared/schema/nearbyPlace.schema"
-import type { NearbyPlaceType } from "./nearby-places-card"
-
+import type { NearbyPlaceType } from "@/types/property/property"
 type NearbyPlaceFormData = z.infer<typeof createNearbyPlaceSchema>
 
 interface NearbyPlaceDialogProps {

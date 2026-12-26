@@ -26,7 +26,7 @@ export function CardImage({ input }: CardImageProps) {
         />
 
         {/* Save Property Button */}
-        {authUser?.role == "TEENANT" && (
+        {authUser?.role == "TENANT" && (
           <div
             className="absolute top-3 left-3 z-10"
             onClick={(event) => event.stopPropagation()}
