@@ -18,14 +18,13 @@ import {
   VolumeX,
   Users,
   Clock,
-  Sparkles,
+  SprayCan,
+  CheckCircle2,
   Home,
   Lock,
   Cigarette,
-  Music,
   PartyPopper,
   UserCheck,
-  Ban,
   type LucideIcon,
 } from "lucide-react"
 
@@ -62,8 +61,8 @@ const ruleIcons: Record<string, LucideIcon> = {
   parties_allowed: PartyPopper,
   visitors_allowed: Users,
   no_visitors: UserCheck,
-  keep_clean: Sparkles,
-  cleanliness: Sparkles,
+  keep_clean: SprayCan,
+  cleanliness: SprayCan,
   lock_doors: Lock,
   respect_property: Home,
 }
@@ -76,7 +75,7 @@ const normalize = (value: string) =>
 
 export const getAmenityIcon = (amenity: string): LucideIcon => {
   const key = normalize(amenity)
-  return amenityIcons[key] ?? Sparkles
+  return amenityIcons[key] ?? CheckCircle2
 }
 
 export const getRuleIcon = (rule: string): LucideIcon => {

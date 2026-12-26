@@ -5,17 +5,110 @@ import { handlePrismaError } from "../utils/handlePrismaError";
 import prisma from "../config/db";
 import cloudinary from "../config/cloudinary";
 import { uploadImage } from "./cloudinary.service";
-
+import { Prisma, PropertyType, GenderRestriction } from "@prisma/client";
 type PropertyImage = {
   url: string;
   publicId: string;
   caption?: string;
 };
-export const getAllProperties = async () => {
+interface GetAllPropertiesParams {
+  page: number;
+  limit: number;
+  search?: string;
+  nsfasAccredited?: boolean;
+  propertyTypes?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  parking?: boolean;
+  genderPreferences?: string;
+  province?: string;
+  town?: string;
+}
+
+export const getAllProperties = async ({
+  page,
+  limit,
+  search,
+  nsfasAccredited,
+  propertyTypes,
+  minPrice,
+  maxPrice,
+  parking,
+  genderPreferences,
+  province,
+  town,
+}: GetAllPropertiesParams) => {
   try {
-    return await prisma.property.findMany({
-      include: { images: true },
-    });
+    const where: Prisma.PropertyWhereInput = {
+      ...(search && {
+        OR: [
+          { title: { contains: search, mode: "insensitive" } },
+          { description: { contains: search, mode: "insensitive" } },
+          { town: { contains: search, mode: "insensitive" } },
+          { suburb: { contains: search, mode: "insensitive" } },
+          { address: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+
+      ...(nsfasAccredited !== undefined && { nsfasAccredited }),
+
+      ...(propertyTypes?.length && {
+        propertyType: { in: propertyTypes as any[] },
+      }),
+
+      ...((minPrice !== undefined || maxPrice !== undefined) && {
+        monthlyRent: {
+          ...(minPrice !== undefined && { gte: minPrice }),
+          ...(maxPrice !== undefined && { lte: maxPrice }),
+        },
+      }),
+
+      ...(parking !== undefined && { parking }),
+
+      ...(genderPreferences && {
+        genderPreferences: genderPreferences as any,
+      }),
+
+      ...(province && {
+        province: { equals: province, mode: "insensitive" },
+      }),
+
+      ...(town && {
+        town: { equals: town, mode: "insensitive" },
+      }),
+    };
+
+    const skip = (page - 1) * limit;
+
+    const [properties, totalProperties] = await Promise.all([
+      prisma.property.findMany({
+        where,
+        include: {
+          images: true,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        skip,
+        take: limit,
+      }),
+
+      prisma.property.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(totalProperties / limit);
+
+    return {
+      properties,
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalProperties,
+        limit,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+    };
   } catch (error) {
     handlePrismaError(error);
   }

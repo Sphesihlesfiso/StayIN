@@ -4,11 +4,11 @@ import { useEffect, useState } from "react"
 import type { PropertyResponse } from "../../types/property/property"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
-import { useNavigate } from "react-router"
+import { useNavigate, Link } from "react-router"
 import { Pencil, Trash2 } from "lucide-react"
 import { ShareProperty } from "@/components/property/share-property"
 import { toast } from "react-hot-toast"
-
+import { FiArrowLeft } from "react-icons/fi"
 export default function ManageProperty() {
   const [properties, setProperties] = useState<PropertyResponse[]>([])
   const [loading, setLoading] = useState(true)
@@ -63,6 +63,13 @@ export default function ManageProperty() {
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
+          <Link
+            to="/"
+            className="mb-2 flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <FiArrowLeft />
+            Back to home
+          </Link>
           <h1 className="text-2xl font-bold">Manage your properties</h1>
           <p className="text-muted-foreground">
             View and manage your property listings.

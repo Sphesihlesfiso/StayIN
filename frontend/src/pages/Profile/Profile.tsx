@@ -15,13 +15,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-
+import { Link } from "react-router"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 
 import { User2, ShieldCheck, Trash2 } from "lucide-react"
-
+import { FiArrowLeft } from "react-icons/fi"
 export default function Profile() {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -91,6 +91,13 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 p-6">
+      <Link
+        to="/"
+        className="mb-2 flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <FiArrowLeft />
+        Back to home
+      </Link>
       {/* Profile header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">My Profile</h1>

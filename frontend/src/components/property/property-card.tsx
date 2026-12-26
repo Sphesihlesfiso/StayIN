@@ -5,8 +5,10 @@ import { useNavigate } from "react-router"
 
 import SavePropertyButton from "@/components/property/save-property-button"
 import { type CardImageProps } from "@/types/property/property"
+import { useAuthStore } from "@/store/useAuthStore"
 
 export function CardImage({ input }: CardImageProps) {
+  const { authUser } = useAuthStore()
   const navigate = useNavigate()
   const mainImage = input.images[0]
 
@@ -24,12 +26,14 @@ export function CardImage({ input }: CardImageProps) {
         />
 
         {/* Save Property Button */}
-        <div
-          className="absolute top-3 left-3 z-10"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <SavePropertyButton propertyId={input.id} />
-        </div>
+        {authUser?.role == "TEENANT" && (
+          <div
+            className="absolute top-3 left-3 z-10"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <SavePropertyButton propertyId={input.id} />
+          </div>
+        )}
 
         {/* Rent */}
         <div className="absolute bottom-3 left-3">

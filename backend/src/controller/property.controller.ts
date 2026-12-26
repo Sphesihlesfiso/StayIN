@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-
+import type { PropertyType, GenderRestriction } from "@prisma/client";
 import {
   addProperty,
   getAllProperties,
@@ -23,10 +23,76 @@ import {
   createPropertySchema,
   updatePropertySchema,
 } from "@shared/schema/property.schema";
+const propertyTypes: PropertyType[] = [
+  "Single_room",
+  "Sharing_room",
+  "Student_accommodation",
+  "Guesthouse",
+  "Flat",
+  "Apartment",
+  "House",
+  "Cottage",
+];
+
+const genderTypes: GenderRestriction[] = [
+  "Male",
+  "Female",
+  "Mixed",
+  "Non_binary",
+];
+
+const parseBoolean = (value: unknown): boolean | undefined => {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return undefined;
+};
+
 export const fetchAllProperties = asyncHandler(
   async (req: Request, res: Response) => {
-    const properties = await getAllProperties();
-    res.status(200).json(successResponse(properties, "Properties fetched"));
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 6));
+
+    const search = String(req.query.search ?? "").trim();
+
+    const selectedTypes = String(req.query.propertyTypes ?? "")
+      .split(",")
+      .filter((type): type is PropertyType =>
+        propertyTypes.includes(type as PropertyType),
+      );
+
+    const rawGender = String(req.query.genderPreferences ?? "");
+
+    const minPrice = req.query.minPrice
+      ? Number(req.query.minPrice)
+      : undefined;
+
+    const maxPrice = req.query.maxPrice
+      ? Number(req.query.maxPrice)
+      : undefined;
+
+    const result = await getAllProperties({
+      page,
+      limit,
+      search: search || undefined,
+      nsfasAccredited: parseBoolean(req.query.nsfasAccredited),
+      propertyTypes: selectedTypes,
+      minPrice,
+      maxPrice,
+      parking: parseBoolean(req.query.parking),
+      genderPreferences: genderTypes.find(
+        (gender) => gender === rawGender,
+      ),
+      province: req.query.province
+        ? String(req.query.province)
+        : undefined,
+      town: req.query.town
+        ? String(req.query.town)
+        : undefined,
+    });
+
+    res.status(200).json(
+      successResponse(result, "Properties fetched successfully"),
+    );
   },
 );
 

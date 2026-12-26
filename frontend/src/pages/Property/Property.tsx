@@ -21,9 +21,9 @@ import { ShieldCheck, Sparkles } from "lucide-react"
 import { NearbyPlacesCard } from "@/components/property/nearby-places-card"
 import { type PropertyResponse } from "@/types/property/property"
 import { type ImageInput } from "@/types/property/property"
-
+import { FiArrowLeft } from "react-icons/fi"
 import { formatDate } from "@/lib/format"
-
+import { Link } from "react-router"
 export default function Property() {
   const [loading, setLoading] = useState(false)
   const [property, setProperty] = useState<PropertyResponse | null>(null)
@@ -59,13 +59,20 @@ export default function Property() {
     <div className="min-h-screen bg-background">
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Main layout */}
+        <Link
+          to="/"
+          className="mb-2 flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <FiArrowLeft />
+          Back to home
+        </Link>
+
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:gap-12">
           {/* LEFT COLUMN */}
           <div className="min-w-0 space-y-8">
             {/* Property images */}
             <section>
               <div className="h-[280px] overflow-hidden rounded-xl sm:h-[400px] lg:h-[500px]">
-                "
                 <MorphSlider
                   items={images.map((image) => ({
                     url: image.url,

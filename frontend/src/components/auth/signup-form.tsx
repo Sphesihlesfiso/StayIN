@@ -56,7 +56,7 @@ export function SignUpForm({ className, onSubmit, ...props }: SignUpFormProps) {
 
   const handleFormSubmit = async (values: SignUpFormOutput) => {
     const { agreeToPolicies, ...accountData } = values
-
+    console.log(agreeToPolicies)
     await onSubmit(accountData)
   }
 

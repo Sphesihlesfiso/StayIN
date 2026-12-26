@@ -5,23 +5,51 @@ import SearchFilter, { type PropertyFilters } from "@/components/search-filter"
 
 import { MenuIcon } from "lucide-react"
 import { useAuthStore } from "../../store/useAuthStore"
-import { useNavigate } from "react-router"
-
-function handleApplyFilters(filters: PropertyFilters) {
-  console.log("Applied filters:", filters)
-
-  // Connect this to your TanStack Query property search later.
-}
+import { useNavigate, useSearchParams } from "react-router"
 
 export function SiteHeader() {
   const { toggleSidebar } = useSidebar()
   const { authUser } = useAuthStore()
   const navigate = useNavigate()
+  const [, setSearchParams] = useSearchParams()
+
+  function handleApplyFilters(filters: PropertyFilters) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+
+      // Reset pagination whenever filters change.
+      next.delete("page")
+
+      // Remove previous filter values.
+      next.delete("search")
+      next.delete("nsfasAccredited")
+      next.delete("propertyTypes")
+      next.delete("maxPrice")
+
+      if (filters.search.trim()) {
+        next.set("search", filters.search.trim())
+      }
+
+      if (filters.nsfasAccredited) {
+        next.set("nsfasAccredited", "true")
+      }
+
+      if (filters.accommodationTypes.length > 0) {
+        next.set("propertyTypes", filters.accommodationTypes.join(","))
+      }
+
+      // R20,000 means no maximum rent restriction.
+      if (filters.maxPrice < 20000) {
+        next.set("maxPrice", String(filters.maxPrice))
+      }
+
+      return next
+    })
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 w-full max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
         <button
           onClick={() => navigate("/")}
           className="shrink-0 text-2xl font-bold tracking-tight text-primary"
@@ -29,7 +57,6 @@ export function SiteHeader() {
           StayIn<span className="text-foreground">.</span>
         </button>
 
-        {/* Search and actions */}
         <div className="flex min-w-0 items-center justify-end gap-3">
           <div className="hidden w-full max-w-md sm:block">
             <SearchFilter onApply={handleApplyFilters} />
@@ -65,7 +92,6 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Search on smaller screens */}
       <div className="border-t px-4 py-3 sm:hidden">
         <SearchFilter onApply={handleApplyFilters} />
       </div>
