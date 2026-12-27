@@ -25,6 +25,7 @@ interface JwtPayload {
 export const protectRoute: RequestHandler = async (req, res, next) => {
   try {
     const token = req.cookies?.jwt;
+    
 
     if (!token) {
       throw new AppError("Unauthorized. Please sign in.", 401);
