@@ -12,7 +12,6 @@ import userRoutes from "./routes/user.routes"
 import { errorHandler } from "./middleware/errorHandler.error";
 import cookieParser from "cookie-parser"
 import savedPropertyRoutes from "./routes/saved-property.routes";
-import { rateLimiter } from "./middleware/rateLimiter";
 const Port = process.env.PORT || 3000;
 const app = express();
 const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
@@ -26,7 +25,7 @@ app.use(
 app.use(cookieParser())
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(rateLimiter)
+
 app.use("/properties", propertyRoutes);
 app.use("/auth", authRoutes);
 app.use("/users",userRoutes)

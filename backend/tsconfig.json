@@ -4,12 +4,13 @@
     "module": "commonjs",
     "rootDir": "..",
     "outDir": "./dist",
+    "skipLibCheck": true,
     "esModuleInterop": true,
     "strict": true,
     "paths": {
-      "@shared/*":["../shared/*"],
+      "@shared/*": ["../shared/*"],
       "zod": ["./node_modules/zod"]
     }
   },
-   "include": ["src/**/*", "../shared/**/*"]
+  "include": ["src/**/*", "../shared/**/*"]
 }

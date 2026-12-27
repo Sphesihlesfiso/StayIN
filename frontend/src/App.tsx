@@ -26,6 +26,7 @@ import ForbiddenPage from "@/pages/Errors/forbidden-page"
 import ServerErrorPage from "@/pages/Errors/server-error-page"
 import ErrorBoundary from "@/components/errors/error-boundary"
 import SavedProperties from "@/pages/Property/SavedProperties"
+import toast from "react-hot-toast"
 type ProtectedRouteProps = {
   children: React.ReactNode
   allowedRoles?: ("LANDLORD" | "TENANT")[]
@@ -47,7 +48,6 @@ function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
 
 function AppRoutes() {
   const { isCheckingAuth, checkAuth } = useAuthStore()
-
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
@@ -60,6 +60,31 @@ function AppRoutes() {
 
     return () => {
       window.removeEventListener("auth:session-expired", handleSessionExpired)
+    }
+  }, [])
+
+  useEffect(() => {
+    const handleRateLimit = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        retryAfter: number | null
+        message: string
+      }>
+
+      const { retryAfter, message } = customEvent.detail
+
+      const waitMessage = retryAfter
+        ? ` Please try again in ${retryAfter} seconds.`
+        : ""
+
+      toast.error(`${message}${waitMessage}`, {
+        duration: 5000,
+      })
+    }
+
+    window.addEventListener("api:rate-limited", handleRateLimit)
+
+    return () => {
+      window.removeEventListener("api:rate-limited", handleRateLimit)
     }
   }, [])
   if (isCheckingAuth) {

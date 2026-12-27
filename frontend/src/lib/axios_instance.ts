@@ -50,6 +50,22 @@ api.interceptors.response.use(
       case 404:
         console.error("Resource not found.")
         break
+      case 429: {
+        const retryAfter = error.response.headers["retry-after"];
+
+        window.dispatchEvent(
+          new CustomEvent("api:rate-limited", {
+            detail: {
+              retryAfter: retryAfter ? Number(retryAfter) : null,
+              message:
+                error.response.data?.message ||
+                "Too many requests. Please try again later.",
+            },
+          })
+        );
+
+        break;
+      }
 
       case 500:
       case 502:
