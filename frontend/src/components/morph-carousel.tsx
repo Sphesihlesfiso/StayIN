@@ -611,7 +611,19 @@ export default function MorphSlider({
     overlayColor,
     loop,
   })
-  optsRef.current = {
+  useEffect(() => {
+    optsRef.current = {
+      transition,
+      duration,
+      ease,
+      intensity,
+      scale,
+      aberration,
+      drift,
+      overlayColor,
+      loop,
+    }
+  }, [
     transition,
     duration,
     ease,
@@ -621,7 +633,7 @@ export default function MorphSlider({
     drift,
     overlayColor,
     loop,
-  }
+  ])
 
   useEffect(() => {
     if (!containerRef.current) return undefined
@@ -644,7 +656,6 @@ export default function MorphSlider({
       engine.destroy()
       engineRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, startIndex])
 
   const handleNext = useCallback(() => engineRef.current?.next(), [])
@@ -677,7 +688,9 @@ export default function MorphSlider({
       if (active && el.setPointerCapture) {
         try {
           el.setPointerCapture(e.pointerId)
-        } catch {}
+        } catch {
+          // Ignore if the pointer is no longer available for capture.
+        }
       }
     }
     const onMove = (e: PointerEvent) => {

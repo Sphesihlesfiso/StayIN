@@ -31,7 +31,9 @@ export default function Home() {
       try {
         setLoading(true)
 
-        const params = Object.fromEntries(searchParams.entries())
+        const params = Object.fromEntries(
+          new URLSearchParams(queryString).entries()
+        )
 
         const res = await api.get("/properties", { params })
 

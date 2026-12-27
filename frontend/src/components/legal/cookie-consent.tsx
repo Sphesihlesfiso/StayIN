@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Settings2, Cookie, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -22,39 +22,66 @@ const defaultPreferences: CookiePreferences = {
 }
 
 export function CookieConsent() {
-  const [preferences, setPreferences] =
-    useState<CookiePreferences>(defaultPreferences)
+  const [preferences, setPreferences] = useState<CookiePreferences>(() => {
+    try {
+      const savedPreferences = localStorage.getItem(STORAGE_KEY)
 
-  const [visible, setVisible] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
-
-  useEffect(() => {
-    const savedPreferences = localStorage.getItem(STORAGE_KEY)
-
-    if (savedPreferences) {
-      try {
-        const parsed = JSON.parse(savedPreferences)
-
-        if (
-          typeof parsed.analytics === "boolean" &&
-          typeof parsed.marketing === "boolean"
-        ) {
-          setPreferences({
-            necessary: true,
-            analytics: parsed.analytics,
-            marketing: parsed.marketing,
-            updatedAt: parsed.updatedAt ?? "",
-          })
-
-          return
-        }
-      } catch {
-        localStorage.removeItem(STORAGE_KEY)
+      if (!savedPreferences) {
+        return defaultPreferences
       }
+
+      const parsed = JSON.parse(savedPreferences)
+
+      if (
+        typeof parsed.analytics === "boolean" &&
+        typeof parsed.marketing === "boolean"
+      ) {
+        return {
+          necessary: true,
+          analytics: parsed.analytics,
+          marketing: parsed.marketing,
+          updatedAt: parsed.updatedAt ?? "",
+        }
+      }
+
+      localStorage.removeItem(STORAGE_KEY)
+      return defaultPreferences
+    } catch {
+      localStorage.removeItem(STORAGE_KEY)
+      return defaultPreferences
+    }
+  })
+
+  const [visible, setVisible] = useState(
+    () => localStorage.getItem(STORAGE_KEY) === null
+  )
+
+  const [showSettings, setShowSettings] = useState(false)
+  const savedPreferences = localStorage.getItem(STORAGE_KEY)
+
+  if (savedPreferences) {
+    try {
+      const parsed = JSON.parse(savedPreferences)
+
+      if (
+        typeof parsed.analytics === "boolean" &&
+        typeof parsed.marketing === "boolean"
+      ) {
+        setPreferences({
+          necessary: true,
+          analytics: parsed.analytics,
+          marketing: parsed.marketing,
+          updatedAt: parsed.updatedAt ?? "",
+        })
+
+        return
+      }
+    } catch {
+      localStorage.removeItem(STORAGE_KEY)
     }
 
     setVisible(true)
-  }, [])
+  }
 
   const savePreferences = (updatedPreferences: CookiePreferences) => {
     const preferencesToSave = {
