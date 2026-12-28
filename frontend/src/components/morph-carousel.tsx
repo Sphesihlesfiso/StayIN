@@ -825,6 +825,7 @@ export default function MorphSlider({
           role="tablist"
           aria-label="Slides"
         >
+          ////COome here
           {items.map((_, i) => (
             <button
               key={i}
@@ -833,7 +834,7 @@ export default function MorphSlider({
               aria-selected={i === index}
               aria-label={`Go to slide ${i + 1}`}
               className={`h-2 cursor-pointer rounded-full [transition:width_var(--ms-dot)_cubic-bezier(0.16,1,0.3,1),background-color_var(--ms-dot)_ease] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 ${
-                i === index ? "w-[22px] bg-white/95" : "w-2 bg-white/35"
+                i === index ? "w-[22px] bg-white/95" : "w-6 bg-white/35"
               }`}
               onClick={() => {
                 const engine = engineRef.current

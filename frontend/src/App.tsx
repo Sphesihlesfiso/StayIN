@@ -163,16 +163,15 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <ThemeProvider>
-      <ErrorBoundary>
-        <Toaster position="top-center" />
-
-        <BrowserRouter>
+    <BrowserRouter>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <Toaster position="top-center" />
           <AppRoutes />
           <CookieConsent />
-        </BrowserRouter>
-      </ErrorBoundary>
-    </ThemeProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </BrowserRouter>
   )
 }
 

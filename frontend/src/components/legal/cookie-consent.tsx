@@ -57,31 +57,6 @@ export function CookieConsent() {
   )
 
   const [showSettings, setShowSettings] = useState(false)
-  const savedPreferences = localStorage.getItem(STORAGE_KEY)
-
-  if (savedPreferences) {
-    try {
-      const parsed = JSON.parse(savedPreferences)
-
-      if (
-        typeof parsed.analytics === "boolean" &&
-        typeof parsed.marketing === "boolean"
-      ) {
-        setPreferences({
-          necessary: true,
-          analytics: parsed.analytics,
-          marketing: parsed.marketing,
-          updatedAt: parsed.updatedAt ?? "",
-        })
-
-        return
-      }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY)
-    }
-
-    setVisible(true)
-  }
 
   const savePreferences = (updatedPreferences: CookiePreferences) => {
     const preferencesToSave = {
