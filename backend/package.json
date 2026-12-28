@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "nodemon",
     "build": "rm -rf dist && tsc && tsc-alias -p tsconfig.json",
-    "start": "node dist/backend/src/index.js"
+    "start": "node dist/backend/src/index.js",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -57,12 +58,14 @@
     "tsc-alias": "^1.9.12",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "@prisma/client@5.22.0": true,
     "@prisma/engines@5.22.0": true,
     "prisma@5.22.0": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "bcrypt@6.0.0": true
   }
 }
