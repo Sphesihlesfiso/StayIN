@@ -78,5 +78,7 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      - name: Run unit tests
+        run: npm test
       - name: Build backend
         run: npm run build

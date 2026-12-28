@@ -1,160 +1,433 @@
+==================================================
+STAYIN BACKEND ARCHITECTURE REVIEW
+Generated: Sun Dec 27 11:59:42 SAST 2026
+==================================================
 
-============================================================
+
+========== PROJECT STRUCTURE ==========
+backend/src/backup.sql
+backend/src/config/cloudinary.ts
+backend/src/config/db.ts
+backend/src/config/mailtrap.ts
+backend/src/config/upstash.ts
+backend/src/controller/auth.controller.ts
+backend/src/controller/nearbyPlace.controller.ts
+backend/src/controller/property.controller.ts
+backend/src/controller/saved-property.controller.ts
+backend/src/controller/user.contoller.ts
+backend/src/errors/errors.ts
+backend/src/.gitignore
+backend/src/index.ts
+backend/src/mailtrap/emails.ts
+backend/src/mailtrap/emailTemplates.ts
+backend/src/middleware/errorHandler.error.ts
+backend/src/middleware/protectRoute.ts
+backend/src/middleware/rateLimiter.ts
+backend/src/middleware/upload.ts
+backend/src/middleware/validatingInput.ts
+backend/src/prisma/schema.prisma
+backend/src/routes/auth.routes.ts
+backend/src/routes/nearbyPlace.routes.ts
+backend/src/routes/property.routes.ts
+backend/src/routes/saved-property.routes.ts
+backend/src/routes/user.routes.ts
+backend/src/services/auth.service.ts
+backend/src/services/cloudinary.service.ts
+backend/src/services/nearbyPlace.service.ts
+backend/src/services/property.service.ts
+backend/src/services/saved-property.service.ts
+backend/src/services/user.service.ts
+backend/src/utils/apiResponce.ts
+backend/src/utils/asyncHandler.ts
+backend/src/utils/generateTokens.ts
+backend/src/utils/handlePrismaError.ts
+
+
+========== ROOT PACKAGE.JSON ==========
+{
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
+
+
+========== BACKEND PACKAGE.JSON ==========
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "prisma": {
+    "schema": "src/prisma/schema.prisma"
+  },
+  "scripts": {
+    "dev": "nodemon",
+    "build": "rm -rf dist && tsc && tsc-alias -p tsconfig.json",
+    "start": "node dist/backend/src/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
+    "bcrypt": "^6.0.0",
+    "bcrypt-ts": "^8.0.1",
+    "cloudflare": "^7.3.0",
+    "cloudinary": "^2.11.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "crypto-ts": "^1.0.2",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "jsonwebtoken": "^9.0.3",
+    "mailtrap": "^6.3.1",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7",
+    "passport": "^0.7.0",
+    "passport-local": "^1.0.0",
+    "prisma": "^5.22.0",
+    "typecheck": "^0.1.2",
+    "upstash": "^1.9.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/dotenv": "^6.1.1",
+    "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^25.5.0",
+    "@types/passport": "^1.0.17",
+    "eslint": "^10.16.0",
+    "nodemon": "^3.1.14",
+    "ts-node-dev": "^2.0.0",
+    "tsc-alias": "^1.9.12",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "prisma@5.22.0": true,
+    "esbuild@0.28.2": true
+  }
+}
+
+
+========== BACKEND TYPESCRIPT CONFIG ==========
+{
+  "compilerOptions": {
+    "target": "ES6",
+    "module": "commonjs",
+    "rootDir": "..",
+    "outDir": "./dist",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "strict": true,
+    "paths": {
+      "@shared/*": ["../shared/*"],
+      "zod": ["./node_modules/zod"]
+    }
+  },
+  "include": ["src/**/*", "../shared/**/*"]
+}
+
+========== PRISMA CONFIG ==========
+import { defineConfig } from "prisma";
+
+export default defineConfig({
+  schema: "src/prisma/schema.prisma",
+
+  migrate: {
+    datasource: {
+      url: process.env.DATABASE_URL!,
+    },
+  },
+});
+
+
+========== BACKEND SOURCE FILES ==========
+
+
+
+==================================================
+FILE: backend/src/config/cloudinary.ts
+==================================================
+import { v2 as cloudinary } from "cloudinary";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
+  api_key: process.env.CLOUDINARY_API_KEY!,
+  api_secret: process.env.CLOUDINARY_SECRET_KEY!,
+  secure: true,
+});
+console.log("Cloudinary initialized:", {
+  configured: !!process.env.CLOUDINARY_CLOUD_NAME,
+  uploaderExists: !!cloudinary.uploader,
+});
+export default cloudinary;
+
+
+==================================================
+FILE: backend/src/config/db.ts
+==================================================
+import { PrismaClient } from "@prisma/client";
+/**
+ *Type-safe database client for TypeScript & Node.js
+ *@example
+    
+```
+const prisma = new PrismaClient()
+// Fetch zero or more Amenities
+const amenities = await prisma.amenity.findMany()
+```
+*/
+
+
+
+const prisma=new PrismaClient();
+
+export default prisma
+
+
+
+
+
+==================================================
+FILE: backend/src/config/mailtrap.ts
+==================================================
+import { configDotenv } from "dotenv";
+import { MailtrapClient } from "mailtrap";
+
+configDotenv();
+
+const TOKEN = process.env.MAIL_TRAP_TOKEN;
+
+if (!TOKEN) {
+  throw new Error("MAIL_TRAP_TOKEN is missing.");
+}
+
+export const mailTrapClient = new MailtrapClient({
+  token: TOKEN,
+});
+
+export const sender = {
+  email: process.env.MAIL_TRAP_FROM_EMAIL!,
+  name: "StayIn",
+};
+
+
+==================================================
+FILE: backend/src/config/upstash.ts
+==================================================
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+const redis = Redis.fromEnv();
+
+export const loginLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "1 m"),
+  prefix: "stayin:login",
+});
+
+export const registerLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "1 h"),
+  prefix: "stayin:register",
+});
+
+export const passwordResetLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(3, "15 m"),
+  prefix: "stayin:password-reset",
+});
+
+export const verificationLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "15 m"),
+  prefix: "stayin:verification",
+});
+
+export const generalAuthLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(100, "1 m"),
+  prefix: "stayin:auth",
+});
+
+
+==================================================
 FILE: backend/src/controller/auth.controller.ts
-============================================================
+==================================================
+import type { Request, Response } from "express";
+
 import {
   signIn,
   signUp,
   verifyEmail as verifyEmailService,
   resendVerificationEmail as resendVerificationEmailService,
-} from "../services/auth.service"
-import { asyncHandler } from "../utils/asyncHandler";
-import { Request, Response } from "express";
-
-import { errorResponse, successResponse, validationError } from '../utils/apiResponce';
-
-import { loginUserSchema,verifyEmailSchema } from '@shared/schema/auth.schema';
-import { signUpUserSchema} from '@shared/schema/auth.schema';
-import { generateWebTokens } from "../utils/generateTokens";
-import prisma from '../config/db';
-import {
-  forgotPasswordSchema,
-  resetPasswordSchema,resendVerificationSchema
-} from "@shared/schema/auth.schema"
+} from "../services/auth.service";
 
 import {
   forgotPassword as forgotPasswordService,
   resetPassword as resetPasswordService,
-} from "../services/user.service"
+} from "../services/user.service";
+
+import {
+  loginUserSchema,
+  signUpUserSchema,
+  verifyEmailSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  resendVerificationSchema,
+} from "@shared/schema/auth.schema";
+
+import prisma from "../config/db";
+import { asyncHandler } from "../utils/asyncHandler";
+import { generateWebTokens } from "../utils/generateTokens";
+
+import {
+  errorResponse,
+  successResponse,
+  validationError,
+} from "../utils/apiResponce";
 
 export const registerUser = asyncHandler(
   async (req: Request, res: Response) => {
-    const parsed = signUpUserSchema.safeParse(req.body)
+    const parsed = signUpUserSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
+        validationError(parsed.error.issues),
+      );
     }
 
-    const user = await signUp(parsed.data)
+    const result = await signUp(parsed.data);
+
+    const message = result.emailSent
+      ? "Registration successful. Please check your email for your verification code."
+      : "Your account was created, but we could not send the verification email. Please request a new code.";
 
     return res.status(201).json(
-      successResponse(
-        user,
-        "Registration successful. Please check your email for your verification code."
-      )
-    )
-  }
-)
+      successResponse(result, message),
+    );
+  },
+);
 
 export const loginUser = asyncHandler(
   async (req: Request, res: Response) => {
-    const parsed = loginUserSchema.safeParse(req.body)
+    const parsed = loginUserSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
+        validationError(parsed.error.issues),
+      );
     }
 
-    const user = await signIn(parsed.data)
+    const user = await signIn(parsed.data);
 
-    if (!user) {
-      return res.status(401).json(
-        errorResponse("Invalid email or password.")
-      )
-    }
-
-    generateWebTokens(user.id, res)
+    generateWebTokens(user.id, res);
 
     return res.status(200).json(
-      successResponse(user, "Successfully logged in.")
-    )
-  }
-)
-export const logoutUser =asyncHandler(async(req:Request,res:Response)=> {
-    try {
-        res.cookie("jwt","",{maxAge:0});
-        res.status(200).json(successResponse("","Succsessfully loged out."))
+      successResponse(user, "Successfully logged in."),
+    );
+  },
+);
 
-    } catch (error) {
-        res.status(400).json(errorResponse("Failed to logout."))
-    }
-    }
-)
+export const logoutUser = asyncHandler(
+  async (_req: Request, res: Response) => {
+    const isProduction = process.env.NODE_ENV === "production";
+
+    res.clearCookie("jwt", {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax",
+      path: "/",
+    });
+
+    return res.status(200).json(
+      successResponse(null, "Successfully logged out."),
+    );
+  },
+);
+
 export const checkAuth = asyncHandler(
   async (req: Request, res: Response) => {
     if (!req.user) {
       return res.status(401).json(
-        errorResponse("Unauthorized. Please sign in.")
-      )
+        errorResponse("Unauthorized. Please sign in."),
+      );
     }
 
     return res.status(200).json(
-      successResponse(req.user, "Authenticated user.")
-    )
-  }
-)
+      successResponse(req.user, "Authenticated user."),
+    );
+  },
+);
+
 export const forgotPassword = asyncHandler(
   async (req: Request, res: Response) => {
-    const parsed = forgotPasswordSchema.safeParse(req.body)
+    const parsed = forgotPasswordSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
+        validationError(parsed.error.issues),
+      );
     }
 
-    await forgotPasswordService(parsed.data.email)
+    await forgotPasswordService(parsed.data.email);
 
     return res.status(200).json(
       successResponse(
         null,
-        "If an account exists with that email, a password reset code will be sent."
-      )
-    )
-  }
-)
+        "If an account exists with that email, a password reset code will be sent.",
+      ),
+    );
+  },
+);
+
 export const resetPassword = asyncHandler(
   async (req: Request, res: Response) => {
-    const parsed = resetPasswordSchema.safeParse(req.body)
+    const parsed = resetPasswordSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
+        validationError(parsed.error.issues),
+      );
     }
 
-    const { email, otp, newPassword } = parsed.data
-
-    await resetPasswordService({
-      email,
-      otp,
-      newPassword,
-    })
+    await resetPasswordService(parsed.data);
 
     return res.status(200).json(
       successResponse(
         null,
-        "Your password has been reset successfully."
-      )
-    )
-  }
-)
+        "Your password has been reset successfully.",
+      ),
+    );
+  },
+);
+
 export const verifyUserEmail = asyncHandler(
   async (req: Request, res: Response) => {
-    const parsed = verifyEmailSchema.safeParse(req.body)
+    const parsed = verifyEmailSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
+        validationError(parsed.error.issues),
+      );
     }
 
-    const { email, otp } = parsed.data
+    const { email, otp } = parsed.data;
 
-    await verifyEmailService(email, otp)
+    await verifyEmailService(email, otp);
 
     const user = await prisma.user.findUnique({
       where: {
@@ -168,52 +441,55 @@ export const verifyUserEmail = asyncHandler(
         number: true,
         emailVerified: true,
       },
-    })
+    });
 
     if (!user) {
       return res.status(404).json(
-        errorResponse("User account not found.")
-      )
+        errorResponse("User account not found."),
+      );
     }
 
-    generateWebTokens(user.id, res)
+    generateWebTokens(user.id, res);
 
     return res.status(200).json(
-      successResponse(user, "Email verified successfully.")
-    )
-  }
-)
+      successResponse(user, "Email verified successfully."),
+    );
+  },
+);
+
 export const resendVerification = asyncHandler(
   async (req: Request, res: Response) => {
-    const parsed = resendVerificationSchema.safeParse(req.body)
+    const parsed = resendVerificationSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
+        validationError(parsed.error.issues),
+      );
     }
 
-    await resendVerificationEmailService(parsed.data.email)
+    await resendVerificationEmailService(parsed.data.email);
 
     return res.status(200).json(
       successResponse(
         null,
-        "If the account requires verification, a new code will be sent."
-      )
-    )
-  }
-)
+        "If the account requires verification, a new code will be sent.",
+      ),
+    );
+  },
+);
 
-============================================================
+
+==================================================
 FILE: backend/src/controller/nearbyPlace.controller.ts
-============================================================
-import { Request, Response } from "express";
-import { z } from "zod";
+==================================================
+import type { Request, Response } from "express";
+
 import {
   createNearbyPlaceSchema,
   updateNearbyPlaceSchema,
-} from "@shared/schema/nearbyPlace.schema"
-import {asyncHandler} from "../utils/asyncHandler";
+} from "@shared/schema/nearbyPlace.schema";
+
+import { asyncHandler } from "../utils/asyncHandler";
 import {
   successResponse,
   errorResponse,
@@ -227,9 +503,6 @@ import {
   deleteNearbyPlace,
 } from "../services/nearbyPlace.service";
 
-
-
-
 // CREATE
 export const addNearbyPlace = asyncHandler(
   async (req: Request, res: Response) => {
@@ -237,31 +510,38 @@ export const addNearbyPlace = asyncHandler(
     const landlordId = req.user?.id;
 
     if (!landlordId) {
-      return res.status(401).json(errorResponse("Authentication required"));
+      return res
+        .status(401)
+        .json(errorResponse("Authentication required."));
     }
 
-   const parsed = createNearbyPlaceSchema.safeParse(req.body)
+    const parsed = createNearbyPlaceSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.flatten())
+        validationError(parsed.error.issues),
       );
     }
 
     const nearbyPlace = await createNearbyPlace(
       propertyId,
       landlordId,
-      parsed.data
+      parsed.data,
     );
 
     if (!nearbyPlace) {
-      return res.status(404).json(errorResponse("Property not found"));
+      return res
+        .status(404)
+        .json(errorResponse("Property not found."));
     }
 
     return res.status(201).json(
-      successResponse(nearbyPlace, "Nearby place added successfully")
+      successResponse(
+        nearbyPlace,
+        "Nearby place added successfully.",
+      ),
     );
-  }
+  },
 );
 
 // GET ALL
@@ -272,9 +552,12 @@ export const getPropertyNearbyPlaces = asyncHandler(
     const nearbyPlaces = await getNearbyPlaces(propertyId);
 
     return res.status(200).json(
-      successResponse(nearbyPlaces, "Nearby places retrieved successfully")
+      successResponse(
+        nearbyPlaces,
+        "Nearby places retrieved successfully.",
+      ),
     );
-  }
+  },
 );
 
 // UPDATE
@@ -284,31 +567,38 @@ export const editNearbyPlace = asyncHandler(
     const landlordId = req.user?.id;
 
     if (!landlordId) {
-      return res.status(401).json(errorResponse("Authentication required"));
+      return res
+        .status(401)
+        .json(errorResponse("Authentication required."));
     }
 
     const parsed = updateNearbyPlaceSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.flatten())
+        validationError(parsed.error.issues),
       );
     }
 
     const nearbyPlace = await updateNearbyPlace(
       nearbyPlaceId,
       landlordId,
-      parsed.data
+      parsed.data,
     );
 
     if (!nearbyPlace) {
-      return res.status(404).json(errorResponse("Nearby place not found"));
+      return res
+        .status(404)
+        .json(errorResponse("Nearby place not found."));
     }
 
     return res.status(200).json(
-      successResponse(nearbyPlace, "Nearby place updated successfully")
+      successResponse(
+        nearbyPlace,
+        "Nearby place updated successfully.",
+      ),
     );
-  }
+  },
 );
 
 // DELETE
@@ -318,29 +608,37 @@ export const removeNearbyPlace = asyncHandler(
     const landlordId = req.user?.id;
 
     if (!landlordId) {
-      return res.status(401).json(errorResponse("Authentication required"));
+      return res
+        .status(401)
+        .json(errorResponse("Authentication required."));
     }
 
     const deletedPlace = await deleteNearbyPlace(
       nearbyPlaceId,
-      landlordId
+      landlordId,
     );
 
     if (!deletedPlace) {
-      return res.status(404).json(errorResponse("Nearby place not found"));
+      return res
+        .status(404)
+        .json(errorResponse("Nearby place not found."));
     }
 
     return res.status(200).json(
-      successResponse(null, "Nearby place deleted successfully")
+      successResponse(
+        null,
+        "Nearby place deleted successfully.",
+      ),
     );
-  }
+  },
 );
 
-============================================================
-FILE: backend/src/controller/property.controller.ts
-============================================================
 
-import { Request, Response } from "express";
+==================================================
+FILE: backend/src/controller/property.controller.ts
+==================================================
+import type { Request, Response } from "express";
+import type { PropertyType, GenderRestriction } from "@prisma/client";
 import {
   addProperty,
   getAllProperties,
@@ -349,22 +647,91 @@ import {
   updateProperty,
   getAllbyId,
 } from "../services/property.service";
+
 import { asyncHandler } from "../utils/asyncHandler";
-import { successResponse, errorResponse, validationError } from "../utils/apiResponce";
-import { uploadImage } from '../services/cloudinary.service';
+import {
+  successResponse,
+  validationError,
+} from "../utils/apiResponce";
+
+import { uploadImage } from "../services/cloudinary.service";
+import cloudinary from "../config/cloudinary";
+import { AppError } from "../errors/errors";
 
 import {
-
   createPropertySchema,
   updatePropertySchema,
 } from "@shared/schema/property.schema";
-import { success } from "zod";
+const propertyTypes: PropertyType[] = [
+  "Single_room",
+  "Sharing_room",
+  "Student_accommodation",
+  "Guesthouse",
+  "Flat",
+  "Apartment",
+  "House",
+  "Cottage",
+];
 
+const genderTypes: GenderRestriction[] = [
+  "Male",
+  "Female",
+  "Mixed",
+  "Non_binary",
+];
+
+const parseBoolean = (value: unknown): boolean | undefined => {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return undefined;
+};
 
 export const fetchAllProperties = asyncHandler(
   async (req: Request, res: Response) => {
-    const properties = await getAllProperties();
-    res.status(200).json(successResponse(properties, "Properties fetched"));
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 6));
+
+    const search = String(req.query.search ?? "").trim();
+
+    const selectedTypes = String(req.query.propertyTypes ?? "")
+      .split(",")
+      .filter((type): type is PropertyType =>
+        propertyTypes.includes(type as PropertyType),
+      );
+
+    const rawGender = String(req.query.genderPreferences ?? "");
+
+    const minPrice = req.query.minPrice
+      ? Number(req.query.minPrice)
+      : undefined;
+
+    const maxPrice = req.query.maxPrice
+      ? Number(req.query.maxPrice)
+      : undefined;
+
+    const result = await getAllProperties({
+      page,
+      limit,
+      search: search || undefined,
+      nsfasAccredited: parseBoolean(req.query.nsfasAccredited),
+      propertyTypes: selectedTypes,
+      minPrice,
+      maxPrice,
+      parking: parseBoolean(req.query.parking),
+      genderPreferences: genderTypes.find(
+        (gender) => gender === rawGender,
+      ),
+      province: req.query.province
+        ? String(req.query.province)
+        : undefined,
+      town: req.query.town
+        ? String(req.query.town)
+        : undefined,
+    });
+
+    res.status(200).json(
+      successResponse(result, "Properties fetched successfully"),
+    );
   },
 );
 
@@ -375,19 +742,21 @@ export const getUniqueProperty = asyncHandler(
     res.status(200).json(successResponse(property, "Property found"));
   },
 );
-export const getAllpropertiesByLandlord=asyncHandler(async(req:Request,res:Response)=>{
-  const id = req.user?.id
-  console.log(req.user)
-     if (!id) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required",
-      })
+export const getAllpropertiesByLandlord = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
     }
 
-  const properties=await getAllbyId(id)
-  res.status(200).json(successResponse(properties, "Properties found"));
-})
+    const properties = await getAllbyId(userId);
+
+    return res.status(200).json(
+      successResponse(properties, "Properties found."),
+    );
+  },
+);
 
 
 
@@ -408,7 +777,11 @@ export const uploadProperty = asyncHandler(
 
     // 2. Validate property data
     const parsed = createPropertySchema.safeParse(raw);
+    const userId = req.user?.id;
 
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
+    }
     if (!parsed.success) {
       return res.status(400).json(
         validationError(parsed.error.issues)
@@ -452,9 +825,10 @@ export const uploadProperty = asyncHandler(
       });
     }
 
-    // 6. Upload images to Cloudinary
+  
+   // 6. Upload images to Cloudinary
     const uploadedImages = await Promise.all(
-      files.map((file) => uploadImage(file.buffer))
+      files.map((file) => uploadImage(file.buffer)),
     );
 
     // 7. Combine image URLs, public IDs and captions
@@ -464,29 +838,40 @@ export const uploadProperty = asyncHandler(
       caption: imageCaptions[index].trim(),
     }));
 
-    // 8. Get authenticated user ID
-    const userId = req.user?.id; // Replace with authenticated user ID
-    if (!userId){
-      return res.status(401).json({success:false,message:"Not authorised"})
-    }
-    // 9. Save property and associated images
-    const newProperty = await addProperty(
-      parsed.data,
-      userId,
-      imageData
-    );
+    // 8. Save property and associated images
+    try {
+      const newProperty = await addProperty(
+        parsed.data,
+        userId,
+        imageData,
+      );
 
-    // 10. Return response
-    res.status(201).json(
-      successResponse(newProperty, "Property created")
-    );
+      return res.status(201).json(
+        successResponse(newProperty, "Property created successfully."),
+      );
+    } catch (error) {
+      // Remove uploaded images if database creation fails.
+      await Promise.allSettled(
+        uploadedImages.map((image) =>
+          cloudinary.uploader.destroy(image.public_id),
+        ),
+      );
+
+      throw error;
+    }
   }
 );
 
 export const deleteProperty = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
-    await deletePropertyById(id);
+    const userId = req.user?.id;
+
+  if (!userId) {
+    throw new AppError("Authentication required.", 401);
+  }
+
+  await deletePropertyById(id, userId);
     res.status(204).send();
   },
 );
@@ -664,9 +1049,10 @@ try {
   }
 );
 
-============================================================
+
+==================================================
 FILE: backend/src/controller/saved-property.controller.ts
-============================================================
+==================================================
 import type { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import { AppError } from "../errors/errors";
@@ -746,108 +1132,808 @@ export const getSavedPropertiesController = asyncHandler(
   }
 );
 
-============================================================
+
+==================================================
 FILE: backend/src/controller/user.contoller.ts
-============================================================
-import { Request, Response } from "express";
+==================================================
+import type { Request, Response } from "express";
+
 import { asyncHandler } from "../utils/asyncHandler";
-import { deleteUser, getUser, changeUserPassword } from '../services/user.service';
-import { updateUser } from "../services/user.service";
-import { successResponse, validationError, errorResponse } from '../utils/apiResponce';
-import { updateUserSchema } from "@shared/schema/user.schema";
-import { json } from "zod";
-import { generateWebTokens } from "../utils/generateTokens";
-import { changePasswordSchema } from '../../../shared/schema/user.schema';
+import { AppError } from "../errors/errors";
 
+import {
+  deleteUser,
+  getUser,
+  updateUser,
+  changeUserPassword,
+} from "../services/user.service";
 
+import {
+  successResponse,
+  validationError,
+} from "../utils/apiResponce";
+
+import {
+  updateUserSchema,
+  changePasswordSchema,
+} from "@shared/schema/user.schema";
+
+// DELETE ACCOUNT
 export const deleteUserAccount = asyncHandler(
   async (req: Request, res: Response) => {
-    const id = req?.user?.id
-    if (!id) return
-    try {
-      await deleteUser(id);
-      res.status(204).send();
-    } catch (error) {
-      res.status(500).json(errorResponse("Failed to delete user account."));
-    }
-   
-  },
-);
-
-export const updateUserInfo = asyncHandler(
-  async (req: Request, res: Response) => {
-    const id = req.user?.id
-
-    if (!id) {
-      return res.status(401).json(
-        errorResponse("Unauthorized. Please log in.")
-      )
-    }
-
-    const parsed = updateUserSchema.safeParse(req.body)
-
-    if (!parsed.success) {
-      return res.status(400).json(
-        validationError(parsed.error.issues)
-      )
-    }
-
-    const updatedUser = await updateUser(id, parsed.data)
-
-    return res.status(200).json(
-      successResponse(updatedUser, "Updated user information successfully.")
-    )
-  }
-)
-export const getUserInfo = asyncHandler(async (req: Request, res: Response) => {
-  try {
-    const id = req?.user?.id
-    if (!id) return
-    const user = await getUser(id);
-    res.status(200).json(successResponse(user, "User details."));
-  } catch (error) {
-    res.status(400).json(errorResponse("User details."));
-  }
- 
-});
-export const changePassword = asyncHandler(
-  async (req: Request, res: Response) => {
-    const userId = req.user?.id
+    const userId = req.user?.id;
 
     if (!userId) {
-      return res.status(401).json(
-        errorResponse("Unauthorized. Please log in.")
-      )
+      throw new AppError("Authentication required.", 401);
     }
 
-    const parsed = changePasswordSchema.safeParse(req.body)
+    await deleteUser(userId);
+
+    return res.status(204).send();
+  }
+);
+
+// UPDATE USER INFORMATION
+export const updateUserInfo = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
+    }
+
+    const parsed = updateUserSchema.safeParse(req.body);
 
     if (!parsed.success) {
       return res.status(400).json(
         validationError(parsed.error.issues)
-      )
+      );
     }
 
-    const { currentPassword, newPassword } = parsed.data
+    const updatedUser = await updateUser(userId, parsed.data);
+    const message = updatedUser!.emailVerificationRequired
+      ? "Profile updated. Please verify your new email address."
+      : "User information updated successfully.";
+
+    return res.status(200).json(
+      successResponse(updatedUser, message),
+    );
+  
+  }
+);
+
+// GET USER INFORMATION
+export const getUserInfo = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
+    }
+
+    const user = await getUser(userId);
+
+    if (!user) {
+      throw new AppError("User not found.", 404);
+    }
+
+    return res.status(200).json(
+      successResponse(user, "User details retrieved successfully.")
+    );
+  }
+);
+
+// CHANGE PASSWORD
+export const changePassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new AppError("Authentication required.", 401);
+    }
+
+    const parsed = changePasswordSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json(
+        validationError(parsed.error.issues)
+      );
+    }
 
     await changeUserPassword(userId, {
-      currentPassword,
-      newPassword,
-    })
+      currentPassword: parsed.data.currentPassword,
+      newPassword: parsed.data.newPassword,
+    });
 
     return res.status(200).json(
       successResponse(null, "Password changed successfully.")
-    )
+    );
   }
-)
+);
+
+
+==================================================
+FILE: backend/src/errors/errors.ts
+==================================================
+export class AppError extends Error {
+  public readonly statusCode: number;
+  public readonly isOperational: boolean;
+
+  constructor(message: string, statusCode = 500) {
+    super(message);
+
+    this.name = "AppError";
+    this.statusCode = statusCode;
+    this.isOperational = true;
+
+    Error.captureStackTrace?.(this, AppError);
+  }
+}
+
+
+==================================================
+FILE: backend/src/index.ts
+==================================================
+import { configDotenv } from "dotenv";
+configDotenv();
+
+import express from "express";
+import cors from "cors";
+
+import propertyRoutes from "./routes/property.routes";
+
+import authRoutes from "./routes/auth.routes";
+
+import userRoutes from "./routes/user.routes"
+import { errorHandler } from "./middleware/errorHandler.error";
+import cookieParser from "cookie-parser"
+import savedPropertyRoutes from "./routes/saved-property.routes";
+const Port = process.env.PORT || 3000;
+const app = express();
+const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+
+app.use(
+  cors({
+    origin: CLIENT_URL,
+    credentials: true,
+  }),
+);
+app.use(cookieParser())
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use("/properties", propertyRoutes);
+app.use("/auth", authRoutes);
+app.use("/users",userRoutes)
+
+
+app.use("/saved-properties", savedPropertyRoutes);
+app.use(errorHandler)
+app.listen(Port, () => {
+  console.log(`Server is running on port ${Port}`);
+});
 
 
 
+==================================================
+FILE: backend/src/mailtrap/emails.ts
+==================================================
 
-============================================================
+import { PASSWORD_RESET_REQUEST_TEMPLATE, VERIFICATION_EMAIL_TEMPLATE,PASSWORD_RESET_SUCCESS_TEMPLATE } from "./emailTemplates"
+import { mailTrapClient,sender } from "../config/mailtrap"
+
+
+export const sendVerificationEmail =async(email:string,verificationToken:string)=>{
+    const recipient=[{email}]
+    try {
+        const response = await mailTrapClient.send({
+          from: sender,
+          to: recipient,
+          subject: "Verify your email",
+          html: VERIFICATION_EMAIL_TEMPLATE.replace(
+            "{verificationCode}",
+            verificationToken,
+          ),
+          category: "Email verification",
+        });
+        
+    } catch (error:any) {
+        throw new Error(`Email failed: ${error.message}`);
+        
+    }
+}
+export const sendPasswordResetEmail = async (
+  email: string,
+  resetCode: string
+) => {
+  const recipient = [{ email }]
+
+  try {
+    await mailTrapClient.send({
+      from: sender,
+      to: recipient,
+      subject: "StayIn - Password Reset Code",
+      html: PASSWORD_RESET_REQUEST_TEMPLATE.replace(
+        "{resetCode}",
+        resetCode
+      ),
+      category: "Password reset",
+    })
+  } catch (error: any) {
+    throw new Error(`Password reset email failed: ${error.message}`)
+  }
+}
+
+export const sendPasswordResetSuccessEmail = async (email: string) => {
+  const recipient = [{ email }]
+
+  try {
+    await mailTrapClient.send({
+      from: sender,
+      to: recipient,
+      subject: "StayIn - Password Reset Successful",
+      html: PASSWORD_RESET_SUCCESS_TEMPLATE,
+      category: "Password reset confirmation",
+    })
+  } catch (error: any) {
+    throw new Error(`Password reset confirmation email failed: ${error.message}`)
+  }
+}
+
+
+==================================================
+FILE: backend/src/mailtrap/emailTemplates.ts
+==================================================
+export const VERIFICATION_EMAIL_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Your StayIn Account</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6f4; font-family:Arial,sans-serif; color:#252b26;">
+  <div style="max-width:600px; margin:30px auto; padding:0 15px;">
+    <div style="background:linear-gradient(135deg,#526b55,#a9bba8); padding:35px 25px; text-align:center; border-radius:10px 10px 0 0;">
+      <h1 style="color:#ffffff; margin:0; font-size:30px; font-weight:700; letter-spacing:1px;">StayIn</h1>
+      <p style="color:#f4f6f4; margin:10px 0 0; font-size:14px;">Find a place that feels like home.</p>
+    </div>
+
+    <div style="background-color:#ffffff; padding:35px 30px; border-radius:0 0 10px 10px;">
+      <h2 style="color:#252b26; margin-top:0; font-size:22px;">Verify your email address</h2>
+
+      <p>Hello,</p>
+      <p>Thank you for joining StayIn! We're glad to have you here.</p>
+      <p>To complete your registration, enter the verification code below:</p>
+
+      <div style="background-color:#f4f6f4; border:1px solid #dce5da; border-radius:8px; text-align:center; padding:22px; margin:28px 0;">
+        <span style="font-size:34px; font-weight:bold; letter-spacing:9px; color:#526b55;">{verificationCode}</span>
+      </div>
+
+      <p style="font-size:14px; color:#737b74;">This code expires in <strong style="color:#252b26;">10 minutes</strong>. Please do not share it with anyone.</p>
+
+      <p>If you didn't create a StayIn account, you can safely ignore this email.</p>
+
+      <p style="margin-top:30px;">Best regards,<br><strong style="color:#526b55;">The StayIn Team</strong></p>
+    </div>
+
+    <div style="text-align:center; padding:20px; color:#737b74; font-size:12px;">
+      <p>This is an automated message. Please do not reply to this email.</p>
+      <p>&copy; 2026 StayIn. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+export const PASSWORD_RESET_REQUEST_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Your StayIn Password</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6f4; font-family:Arial,sans-serif; color:#252b26;">
+  <div style="max-width:600px; margin:30px auto; padding:0 15px;">
+    <div style="background:linear-gradient(135deg,#526b55,#a9bba8); padding:35px 25px; text-align:center; border-radius:10px 10px 0 0;">
+      <h1 style="color:#ffffff; margin:0; font-size:30px; font-weight:700; letter-spacing:1px;">StayIn</h1>
+      <p style="color:#f4f6f4; margin:10px 0 0; font-size:14px;">Account security</p>
+    </div>
+
+    <div style="background-color:#ffffff; padding:35px 30px; border-radius:0 0 10px 10px;">
+      <h2 style="color:#252b26; margin-top:0; font-size:22px;">Password reset request</h2>
+
+      <p>Hello,</p>
+      <p>We received a request to reset the password associated with your StayIn account.</p>
+      <p>Enter the following code to continue:</p>
+
+      <div style="background-color:#f4f6f4; border:1px solid #dce5da; border-radius:8px; text-align:center; padding:22px; margin:28px 0;">
+        <span style="font-size:34px; font-weight:bold; letter-spacing:9px; color:#526b55;">{resetCode}</span>
+      </div>
+
+      <p style="font-size:14px; color:#737b74;">This code expires in <strong style="color:#252b26;">10 minutes</strong>.</p>
+
+      <p>If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.</p>
+
+      <p style="margin-top:30px;">Best regards,<br><strong style="color:#526b55;">The StayIn Team</strong></p>
+    </div>
+
+    <div style="text-align:center; padding:20px; color:#737b74; font-size:12px;">
+      <p>This is an automated message. Please do not reply to this email.</p>
+      <p>&copy; 2026 StayIn. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+export const PASSWORD_RESET_SUCCESS_TEMPLATE = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your StayIn Password Has Been Changed</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6f4; font-family:Arial,sans-serif; color:#252b26;">
+  <div style="max-width:600px; margin:30px auto; padding:0 15px;">
+    <div style="background:linear-gradient(135deg,#526b55,#a9bba8); padding:35px 25px; text-align:center; border-radius:10px 10px 0 0;">
+      <h1 style="color:#ffffff; margin:0; font-size:30px; font-weight:700; letter-spacing:1px;">StayIn</h1>
+      <p style="color:#f4f6f4; margin:10px 0 0; font-size:14px;">Account security</p>
+    </div>
+
+    <div style="background-color:#ffffff; padding:35px 30px; border-radius:0 0 10px 10px;">
+      <h2 style="color:#252b26; margin-top:0; font-size:22px;">Password changed successfully</h2>
+
+      <p>Hello,</p>
+      <p>Your StayIn account password has been successfully changed.</p>
+
+      <div style="text-align:center; margin:28px 0;">
+        <div style="background-color:#e8f0e7; color:#526b55; width:58px; height:58px; line-height:58px; border-radius:50%; display:inline-block; font-size:32px; font-weight:bold;">
+          &#10003;
+        </div>
+      </div>
+
+      <p>If you made this change, no further action is required.</p>
+
+      <p><strong>If you did not change your password:</strong> Please contact StayIn support as soon as possible to secure your account.</p>
+
+      <p style="margin-top:30px;">Best regards,<br><strong style="color:#526b55;">The StayIn Team</strong></p>
+    </div>
+
+    <div style="text-align:center; padding:20px; color:#737b74; font-size:12px;">
+      <p>This is an automated message. Please do not reply to this email.</p>
+      <p>&copy; 2026 StayIn. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+
+==================================================
+FILE: backend/src/middleware/errorHandler.error.ts
+==================================================
+import type { ErrorRequestHandler } from "express";
+import { AppError } from "../errors/errors";
+import { errorResponse } from "../utils/apiResponce";
+
+export const errorHandler: ErrorRequestHandler = (
+  error,
+  req,
+  res,
+  next,
+) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  if (error instanceof AppError) {
+    if (error.statusCode >= 500) {
+      console.error("Application error:", error);
+    }
+
+    return res
+      .status(error.statusCode)
+      .json(errorResponse(error.message));
+  }
+
+  console.error("Unexpected application error:", error);
+
+  return res
+    .status(500)
+    .json(errorResponse("Internal server error."));
+};
+
+
+==================================================
+FILE: backend/src/middleware/protectRoute.ts
+==================================================
+import type { RequestHandler } from "express";
+import jwt from "jsonwebtoken";
+import prisma from "../config/db";
+import { AppError } from "../errors/errors";
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  username: string;
+  role: string;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}
+
+interface JwtPayload {
+  userId: number;
+}
+
+export const protectRoute: RequestHandler = async (req, res, next) => {
+  try {
+    const token = req.cookies?.jwt;
+    
+
+    if (!token) {
+      throw new AppError("Unauthorized. Please sign in.", 401);
+    }
+
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret) {
+      throw new AppError("Server configuration error.", 500);
+    }
+
+    let decoded: string | jwt.JwtPayload;
+
+    try {
+      decoded = jwt.verify(token, secret);
+    } catch (error) {
+      if (
+        error instanceof jwt.JsonWebTokenError ||
+        error instanceof jwt.TokenExpiredError
+      ) {
+        throw new AppError("Invalid or expired session.", 401);
+      }
+
+      throw error;
+    }
+
+    if (
+      typeof decoded === "string" ||
+      typeof decoded.userId !== "number" ||
+      !Number.isSafeInteger(decoded.userId) ||
+      decoded.userId <= 0
+    ) {
+      throw new AppError("Invalid authentication token.", 401);
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        role: true,
+      },
+    });
+
+    if (!user) {
+      throw new AppError("User account no longer exists.", 401);
+    }
+
+    req.user = user;
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+==================================================
+FILE: backend/src/middleware/rateLimiter.ts
+==================================================
+import type { RequestHandler } from "express";
+import type { Ratelimit } from "@upstash/ratelimit";
+
+export const createRateLimiter = (
+  limiter: Ratelimit,
+): RequestHandler => {
+  return async (req, res, next) => {
+    try {
+      const identifier = req.ip;
+
+      if (!identifier) {
+        res.status(400).json({
+          success: false,
+          message: "Unable to identify request.",
+        });
+        return;
+      }
+
+      const { success, limit, remaining, reset } =
+        await limiter.limit(identifier);
+
+      res.setHeader("X-RateLimit-Limit", limit);
+      res.setHeader("X-RateLimit-Remaining", remaining);
+      res.setHeader("X-RateLimit-Reset", reset);
+
+      if (!success) {
+        res.setHeader("Retry-After", Math.ceil((reset - Date.now()) / 1000));
+
+        res.status(429).json({
+            success: false,
+            message: "Too many requests. Please try again later.",
+            data: null,
+        });
+
+        return;
+}
+
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+};
+
+
+==================================================
+FILE: backend/src/middleware/upload.ts
+==================================================
+import multer from "multer";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILES = 10;
+
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
+
+export const upload = multer({
+  storage: multer.memoryStorage(),
+
+  limits: {
+    fileSize: MAX_FILE_SIZE,
+    files: MAX_FILES,
+  },
+
+  fileFilter: (_req, file, callback) => {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.mimetype)) {
+      return callback(
+        new Error("Only JPEG, PNG and WebP images are allowed."),
+      );
+    }
+
+    callback(null, true);
+  },
+});
+
+
+==================================================
+FILE: backend/src/middleware/validatingInput.ts
+==================================================
+import type { RequestHandler } from "express";
+import { errorResponse } from "../utils/apiResponce";
+
+export const validatePositiveIntegerParam = (
+  paramName = "id",
+): RequestHandler => {
+  return (req, res, next) => {
+    const rawValue = req.params[paramName];
+
+    if (typeof rawValue !== "string" || !/^\d+$/.test(rawValue)) {
+      return res.status(400).json(
+        errorResponse(
+          `Invalid ${paramName} parameter. Expected a positive integer.`,
+        ),
+      );
+    }
+
+    const parsedValue = Number(rawValue);
+
+    if (!Number.isSafeInteger(parsedValue) || parsedValue <= 0) {
+      return res.status(400).json(
+        errorResponse(
+          `Invalid ${paramName} parameter. Expected a positive integer.`,
+        ),
+      );
+    }
+
+    next();
+  };
+};
+
+
+==================================================
+FILE: backend/src/prisma/schema.prisma
+==================================================
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// model Amenity {
+//   id         Int      @id @default(autoincrement())
+//   name       String
+//   propertyId Int
+// //   Property   Property @relation(fields: [propertyId], references: [id])
+//}
+
+// model Comment {
+//   id          Int      @id @default(autoincrement())
+//   content     String
+//   rating      Float
+//   propertyId  Int
+//   timestamp   DateTime @default(now())
+//   commenterId Int
+//   User        User     @relation(fields: [commenterId], references: [id])
+//   Property    Property @relation(fields: [propertyId], references: [id])
+//}
+
+model NearbyPlace {
+  id       Int             @id @default(autoincrement())
+  name     String
+  type     NearbyPlaceType
+  distance Float?
+
+  propertyId Int
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Property {
+  id            Int      @id @default(autoincrement())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt()
+  availableFrom DateTime
+  title         String
+  description   String
+
+  monthlyRent       Decimal           @db.Decimal(10, 2)
+  deposit           Decimal?          @db.Decimal(10, 2)
+  nsfasAccredited   Boolean           @default(false)
+  utilitiesIncluded Boolean           @default(true)
+  studentFriendly   Boolean           @default(true)
+  furnished         Boolean           @default(true)
+  parking           Boolean           @default(true)
+  gas               Int?
+  water             Int?
+  electricity       Int?
+  availableRooms    Int
+  bathrooms         Int
+  landlordId        Int
+  bedrooms          Int
+  province          String
+  town              String
+  suburb            String
+  address           String
+  genderPreferences GenderRestriction
+  propertyType      PropertyType
+
+  rules         String[]
+  amenities     String[]
+  images        Image[]
+  nearbyPlaces  NearbyPlace[]
+  user          User            @relation(fields: [landlordId], references: [id])
+  SavedProperty SavedProperty[]
+}
+
+model Image {
+  id        Int      @id @default(autoincrement())
+  url       String
+  publicId  String   @unique
+  caption   String?
+  createdAt DateTime @default(now())
+
+  propertyId Int
+  property   Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  savedBy    SavedProperty[]
+}
+
+model User {
+  id                Int                @id @default(autoincrement())
+  username          String
+  email             String             @unique
+  password          String
+  role              Role               @default(TENANT)
+  //Comment  Comment[]
+  Properties        Property[]
+  savedProperties   SavedProperty[]
+  number            String?
+  emailVerified     Boolean            @default(false)
+  emailVerification EmailVerification?
+}
+
+enum GenderRestriction {
+  Male
+  Female
+  Mixed
+  Non_binary
+}
+
+enum PropertyType {
+  Single_room
+  Sharing_room
+  Student_accommodation
+  Guesthouse
+  Flat
+  Apartment
+  House
+  Cottage
+}
+
+enum Role {
+  LANDLORD
+  TENANT
+  //ADMIN
+}
+
+enum NearbyPlaceType {
+  EDUCATION
+  SHOPPING
+  TRANSPORT
+  HEALTHCARE
+  RECREATION
+  RESTAURANT
+  OTHER
+}
+
+model PasswordReset {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model EmailVerification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SavedProperty {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  propertyId Int
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  Image    Image?   @relation(fields: [imageId], references: [id])
+  imageId  Int?
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+}
+
+
+
+==================================================
 FILE: backend/src/routes/auth.routes.ts
-============================================================
-import { Router } from "express"
+==================================================
+import { Router } from "express";
 
 import {
   loginUser,
@@ -857,28 +1943,68 @@ import {
   forgotPassword,
   resetPassword,
   verifyUserEmail,
-} from "../controller/auth.controller"
-import { protectRoute } from "../middleware/protectRoute"
-import {
   resendVerification,
-} from "../controller/auth.controller"
-const router = Router()
+} from "../controller/auth.controller";
 
-router.post("/sign-up", registerUser)
-router.post("/sign-in", loginUser)
-router.post("/sign-out", protectRoute, logoutUser)
+import { protectRoute } from "../middleware/protectRoute";
 
-router.post("/forgot-password", forgotPassword)
-router.post("/reset-password", resetPassword)
-router.post("/verify-email", verifyUserEmail)
-router.post("/resend-verification", resendVerification)
-router.get("/check", protectRoute, checkAuth)
+import { createRateLimiter } from "../middleware/rateLimiter";
 
-export default router
+import {
+  loginLimiter,
+  registerLimiter,
+  passwordResetLimiter,
+  verificationLimiter,
+} from "../config/upstash";
 
-============================================================
+const router = Router();
+
+router.post(
+  "/sign-up",
+  createRateLimiter(registerLimiter),
+  registerUser,
+);
+
+router.post(
+  "/sign-in",
+  createRateLimiter(loginLimiter),
+  loginUser,
+);
+
+router.post("/sign-out", protectRoute, logoutUser);
+
+router.post(
+  "/forgot-password",
+  createRateLimiter(passwordResetLimiter),
+  forgotPassword,
+);
+
+router.post(
+  "/reset-password",
+  createRateLimiter(passwordResetLimiter),
+  resetPassword,
+);
+
+router.post(
+  "/verify-email",
+  createRateLimiter(verificationLimiter),
+  verifyUserEmail,
+);
+
+router.post(
+  "/resend-verification",
+  createRateLimiter(verificationLimiter),
+  resendVerification,
+);
+
+router.get("/check", protectRoute, checkAuth);
+
+export default router;
+
+
+==================================================
 FILE: backend/src/routes/nearbyPlace.routes.ts
-============================================================
+==================================================
 import { Router } from "express";
 
 import {
@@ -922,9 +2048,10 @@ router.delete(
 
 export default router;
 
-============================================================
+
+==================================================
 FILE: backend/src/routes/property.routes.ts
-============================================================
+==================================================
 
 import { Router } from "express";
 import { deleteProperty, fetchAllProperties, getAllpropertiesByLandlord, getUniqueProperty, updatePropertyById, uploadProperty } from "../controller/property.controller";
@@ -943,14 +2070,15 @@ router.post(
   upload.array("images", 5),
   uploadProperty
 );
-router.delete("/:id",validatePositiveIntegerParam(),deleteProperty)
+router.delete("/:id",protectRoute,validatePositiveIntegerParam(),deleteProperty)
 router.patch("/:id",validatePositiveIntegerParam(), protectRoute, upload.array("images", 5),updatePropertyById)
 export default router;
 
 
-============================================================
+
+==================================================
 FILE: backend/src/routes/saved-property.routes.ts
-============================================================
+==================================================
 import { Router } from "express";
 
 import { protectRoute } from "../middleware/protectRoute";
@@ -974,9 +2102,10 @@ router.get("/", getSavedPropertiesController);
 
 export default router;
 
-============================================================
+
+==================================================
 FILE: backend/src/routes/user.routes.ts
-============================================================
+==================================================
 import { Router } from "express"
 
 import {
@@ -997,92 +2126,120 @@ router.delete("/me", protectRoute, deleteUserAccount)
 
 export default router
 
-============================================================
+
+==================================================
 FILE: backend/src/services/auth.service.ts
-============================================================
-import prisma from "../config/db";
-
+==================================================
+import { Prisma } from "@prisma/client";
 import * as bcrypt from "bcrypt-ts";
-
 import { randomInt } from "crypto";
-import { CreateUserInput, LoginUserInput } from "@shared/schema/auth.schema";
-import { sendVerificationEmail,sendPasswordResetEmail ,sendPasswordResetSuccessEmail} from '../mailtrap/emails';
 
-import { AppError } from '../errors/errors';
+import prisma from "../config/db";
+import { AppError } from "../errors/errors";
+import {
+  sendVerificationEmail,
+} from "../mailtrap/emails";
 
-//TODO :Proper input validation and error handling and redirection.
-//TODO :Proper authorisation and o-auth.
+import type {
+  CreateUserInput,
+  LoginUserInput,
+} from "@shared/schema/auth.schema";
+
+// REGISTER
 export const signUp = async (data: CreateUserInput) => {
-  const email = data.email.trim().toLowerCase()
+  const email = data.email.trim().toLowerCase();
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
-  })
+    select: { id: true },
+  });
 
   if (existingUser) {
-    throw new AppError("Email already registered, please sign in or resert your password.", 409)
+    throw new AppError(
+      "Email already registered. Please sign in or reset your password.",
+      409,
+    );
   }
 
-  const hashedPassword = await bcrypt.hash(data.password, 10)
+  const hashedPassword = await bcrypt.hash(data.password, 10);
 
-  const newUser = await prisma.user.create({
-    data: {
-      ...data,
-      email,
-      password: hashedPassword,
-      emailVerified: false,
-    },
-    select: {
-      id: true,
-      username: true,
-      email: true,
-      role: true,
-      number: true,
-      emailVerified: true,
-    },
-  })
-
-  let emailSent = true
+  let newUser;
 
   try {
-    await createEmailVerification(newUser.id, newUser.email)
+    newUser = await prisma.user.create({
+      data: {
+        username: data.username,
+        email,
+        password: hashedPassword,
+        number: data.number,
+        role: data.role,
+        emailVerified: false,
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+        number: true,
+        emailVerified: true,
+      },
+    });
   } catch (error) {
-    emailSent = false
-    console.error("Verification email delivery failed:", error)
+    // Handles duplicate emails if two requests register simultaneously.
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new AppError(
+        "Email already registered. Please sign in or reset your password.",
+        409,
+      );
+    }
+
+    throw error;
+  }
+
+  let emailSent = true;
+
+  try {
+    await createEmailVerification(newUser.id, newUser.email);
+  } catch (error) {
+    emailSent = false;
+    console.error("Verification email delivery failed:", error);
   }
 
   return {
     user: newUser,
     emailSent,
-  }
-}
+  };
+};
 
-  
+// LOGIN
 export const signIn = async (data: LoginUserInput) => {
-  const email = data.email.trim().toLowerCase()
+  const email = data.email.trim().toLowerCase();
 
   const user = await prisma.user.findUnique({
     where: { email },
-  })
+  });
 
   if (!user) {
-    throw new AppError("Invalid credentials.", 401)
+    throw new AppError("Invalid credentials.", 401);
   }
 
   const isPasswordCorrect = await bcrypt.compare(
     data.password,
-    user.password
-  )
+    user.password,
+  );
 
   if (!isPasswordCorrect) {
-    throw new AppError("Invalid credentials.", 401)
+    throw new AppError("Invalid credentials.", 401);
   }
 
   if (!user.emailVerified) {
     throw new AppError(
       "Please verify your email address before logging in.",
-      403
-    )
+      403,
+    );
   }
 
   return {
@@ -1091,22 +2248,20 @@ export const signIn = async (data: LoginUserInput) => {
     username: user.username,
     role: user.role,
     number: user.number,
-  }
-}
+  };
+};
+
+// CREATE EMAIL VERIFICATION
 export const createEmailVerification = async (
   userId: number,
-  email: string
+  email: string,
 ) => {
-  const otp = randomInt(10000, 100000).toString()
-
-  const otpHash = await bcrypt.hash(otp, 10)
-
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+  const otp = randomInt(10000, 100000).toString();
+  const otpHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
   const verification = await prisma.emailVerification.upsert({
-    where: {
-      userId,
-    },
+    where: { userId },
     update: {
       otpHash,
       expiresAt,
@@ -1119,69 +2274,76 @@ export const createEmailVerification = async (
       expiresAt,
       attempts: 0,
     },
-  })
+  });
 
   try {
-    await sendVerificationEmail(email, otp)
+    await sendVerificationEmail(email, otp);
   } catch (error) {
+    // Only delete the OTP created by this request.
     await prisma.emailVerification.deleteMany({
       where: {
         id: verification.id,
         otpHash,
       },
-    })
+    });
 
-    throw error
+    throw error;
   }
 
-  return true
-}
+  return true;
+};
+
+// VERIFY EMAIL
 export const verifyEmail = async (email: string, otp: string) => {
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = email.trim().toLowerCase();
 
   const user = await prisma.user.findUnique({
-    where: {
-      email: normalizedEmail,
-    },
+    where: { email: normalizedEmail },
     include: {
       emailVerification: true,
     },
-  })
+  });
 
   if (!user) {
-    throw new AppError("Invalid verification request.", 400)
+    throw new AppError("Invalid verification request.", 400);
   }
 
   if (user.emailVerified) {
-    throw new AppError("Your email address is already verified.", 400)
+    throw new AppError("Your email address is already verified.", 400);
   }
 
-  const verification = user.emailVerification
+  const verification = user.emailVerification;
 
   if (!verification) {
-    throw new AppError("No verification code found. Please request a new one.", 400)
+    throw new AppError(
+      "No verification code found. Please request a new one.",
+      400,
+    );
   }
 
-  if (verification.expiresAt < new Date()) {
+  if (verification.expiresAt <= new Date()) {
     await prisma.emailVerification.deleteMany({
-      where: { userId: user.id },
-    })
+      where: { id: verification.id },
+    });
 
-    throw new AppError("Your verification code has expired.", 400)
+    throw new AppError("Your verification code has expired.", 400);
   }
 
   if (verification.attempts >= 5) {
     await prisma.emailVerification.deleteMany({
-      where: { userId: user.id },
-    })
+      where: { id: verification.id },
+    });
 
-    throw new AppError("Too many incorrect attempts. Please request a new code.", 429)
+    throw new AppError(
+      "Too many incorrect attempts. Please request a new code.",
+      429,
+    );
   }
 
   const isValidOTP = await bcrypt.compare(
     otp,
-    verification.otpHash
-  )
+    verification.otpHash,
+  );
 
   if (!isValidOTP) {
     const result = await prisma.emailVerification.updateMany({
@@ -1192,21 +2354,27 @@ export const verifyEmail = async (email: string, otp: string) => {
       data: {
         attempts: { increment: 1 },
       },
-    })
+    });
 
     if (result.count === 0) {
-      throw new AppError("Too many incorrect attempts. Please request a new code.", 429)
+      throw new AppError(
+        "Too many incorrect attempts. Please request a new code.",
+        429,
+      );
     }
 
     if (verification.attempts + 1 >= 5) {
       await prisma.emailVerification.deleteMany({
         where: { id: verification.id },
-      })
+      });
 
-      throw new AppError("Too many incorrect attempts. Please request a new code.", 429)
+      throw new AppError(
+        "Too many incorrect attempts. Please request a new code.",
+        429,
+      );
     }
 
-    throw new AppError("Incorrect verification code.", 400)
+    throw new AppError("Incorrect verification code.", 400);
   }
 
   await prisma.$transaction(async (tx) => {
@@ -1217,26 +2385,27 @@ export const verifyEmail = async (email: string, otp: string) => {
         expiresAt: { gt: new Date() },
         attempts: { lt: 5 },
       },
-    })
+    });
 
     if (deleted.count !== 1) {
-      throw new AppError("Invalid or expired verification code.", 400)
+      throw new AppError(
+        "Invalid or expired verification code.",
+        400,
+      );
     }
 
     await tx.user.update({
-      where: {
-        id: user.id,
-      },
-      data: {
-        emailVerified: true,
-      },
-    })
-  })
+      where: { id: user.id },
+      data: { emailVerified: true },
+    });
+  });
 
-  return true
-}
+  return true;
+};
+
+// RESEND VERIFICATION EMAIL
 export const resendVerificationEmail = async (email: string) => {
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = email.trim().toLowerCase();
 
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
@@ -1244,67 +2413,21 @@ export const resendVerificationEmail = async (email: string) => {
       id: true,
       email: true,
       emailVerified: true,
-      emailVerification: true,
     },
-  })
+  });
 
-  if (!user) {
-    throw new AppError("Unable to process verification request.", 400)
+  // Return the same result for unknown and already-verified accounts.
+  if (!user || user.emailVerified) {
+    return true;
   }
 
-  if (user.emailVerified) {
-    throw new AppError("Your email address is already verified.", 400)
-  }
+  return createEmailVerification(user.id, user.email);
+};
 
-  return await createEmailVerification(user.id, user.email)
-}
-export const forgotPassword = async (email: string) => {
-  const normalizedEmail = email.trim().toLowerCase()
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-  })
-
-  // Use a generic response to avoid revealing whether an account exists.
-  if (!user) return true
-
-  const resetCode = randomInt(10000, 100000).toString()
-
-  const otpHash = await bcrypt.hash(resetCode, 10)
-
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-
-  await prisma.passwordReset.upsert({
-    where: { email: normalizedEmail },
-    update: {
-      otpHash,
-      expiresAt,
-      attempts: 0,
-      createdAt: new Date(),
-    },
-    create: {
-      email: normalizedEmail,
-      otpHash,
-      expiresAt,
-    },
-  })
-
-  try {
-    await sendPasswordResetEmail(normalizedEmail, resetCode)
-  } catch (error) {
-    await prisma.passwordReset.deleteMany({
-      where: { email: normalizedEmail, otpHash },
-    })
-
-    throw new AppError("Unable to send password reset email. Please try again.", 500)
-  }
-
-  return true
-}
-
-============================================================
+==================================================
 FILE: backend/src/services/cloudinary.service.ts
-============================================================
+==================================================
 import cloudinary from "../config/cloudinary";
 import { UploadApiResponse } from "cloudinary";
 
@@ -1341,158 +2464,299 @@ export const uploadImage = (
   });
 };
 
-============================================================
+
+==================================================
 FILE: backend/src/services/nearbyPlace.service.ts
-============================================================
-import prisma from "../config/db"
+==================================================
+import prisma from "../config/db";
+import { handlePrismaError } from "../utils/handlePrismaError";
 
 import type {
   CreateNearbyPlaceInput,
   UpdateNearbyPlaceInput,
-} from "../../../shared/schema/nearbyPlace.schema"
+} from "../../../shared/schema/nearbyPlace.schema";
+
 // CREATE
 export const createNearbyPlace = async (
   propertyId: number,
   landlordId: number,
-  data: CreateNearbyPlaceInput
+  data: CreateNearbyPlaceInput,
 ) => {
-  // Check that the property belongs to this landlord
-  const property = await prisma.property.findFirst({
-    where: {
-      id: propertyId,
-      landlordId,
-    },
-  })
+  try {
+    // Verify that the property belongs to this landlord.
+    const property = await prisma.property.findFirst({
+      where: {
+        id: propertyId,
+        landlordId,
+      },
+      select: {
+        id: true,
+      },
+    });
 
-  if (!property) return null
+    if (!property) return null;
 
-  return prisma.nearbyPlace.create({
-    data: {
-      ...data,
-      propertyId,
-    },
-  })
-}
+    return await prisma.nearbyPlace.create({
+      data: {
+        ...data,
+        propertyId,
+      },
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
 
 // GET ALL
 export const getNearbyPlaces = async (propertyId: number) => {
-  return prisma.nearbyPlace.findMany({
-    where: {
-      propertyId,
-    },
-    orderBy: {
-      name: "asc",
-    },
-  })
-}
+  try {
+    return await prisma.nearbyPlace.findMany({
+      where: {
+        propertyId,
+      },
+      orderBy: {
+        name: "asc",
+      },
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
 
 // UPDATE
 export const updateNearbyPlace = async (
   nearbyPlaceId: number,
   landlordId: number,
-  data: UpdateNearbyPlaceInput
+  data: UpdateNearbyPlaceInput,
 ) => {
-  // Make sure this nearby place belongs to a property owned by the landlord
-  const nearbyPlace = await prisma.nearbyPlace.findFirst({
-    where: {
-      id: nearbyPlaceId,
-      property: {
-        landlordId,
+  try {
+    // Verify ownership through the related property.
+    const nearbyPlace = await prisma.nearbyPlace.findFirst({
+      where: {
+        id: nearbyPlaceId,
+        property: {
+          landlordId,
+        },
       },
-    },
-  })
+      select: {
+        id: true,
+      },
+    });
 
-  if (!nearbyPlace) return null
+    if (!nearbyPlace) return null;
 
-  return prisma.nearbyPlace.update({
-    where: {
-      id: nearbyPlaceId,
-    },
-    data,
-  })
-}
+    return await prisma.nearbyPlace.update({
+      where: {
+        id: nearbyPlaceId,
+      },
+      data,
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
 
 // DELETE
 export const deleteNearbyPlace = async (
   nearbyPlaceId: number,
-  landlordId: number
+  landlordId: number,
 ) => {
-  const nearbyPlace = await prisma.nearbyPlace.findFirst({
-    where: {
-      id: nearbyPlaceId,
-      property: {
-        landlordId,
+  try {
+    // Verify ownership before deleting.
+    const nearbyPlace = await prisma.nearbyPlace.findFirst({
+      where: {
+        id: nearbyPlaceId,
+        property: {
+          landlordId,
+        },
       },
-    },
-  })
+      select: {
+        id: true,
+      },
+    });
 
-  if (!nearbyPlace) return null
+    if (!nearbyPlace) return null;
 
-  return prisma.nearbyPlace.delete({
-    where: {
-      id: nearbyPlaceId,
-    },
-  })
-}
+    return await prisma.nearbyPlace.delete({
+      where: {
+        id: nearbyPlaceId,
+      },
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
 
-============================================================
+
+==================================================
 FILE: backend/src/services/property.service.ts
-============================================================
-import { Prisma } from "@prisma/client";
+==================================================
+import type { CreatePropertyInput, UpdatePropertyInput } from "@shared/schema/property.schema";
+
 import { AppError } from "../errors/errors";
 import { handlePrismaError } from "../utils/handlePrismaError";
 import prisma from "../config/db";
-import { CreatePropertyInput,UpdatePropertyInput } from "@shared/schema/property.schema";
-import {GenderRestriction} from "@prisma/client"
 import cloudinary from "../config/cloudinary";
 import { uploadImage } from "./cloudinary.service";
-
-/*
- TODO
- Change property schema 
- Change property type to accomodate new schema
- Fix all services + controllers for property
-
-*/
-export const getAllProperties = async () => {
-  try {
-    return await prisma.property.findMany({include:{images:true}});
-  } catch (error) {
-    //when console login the error it works but not when handling it.
-    throw handlePrismaError(error);
-  }
-};
-export const getAllbyId =async(id:number)=>{
-  try {
-    return await prisma.property.findMany({where:{landlordId:id},include:{images:true,nearbyPlaces:true}})
-  } catch (error) {
-    throw handlePrismaError(error);
-  }
-}
-export const getPropertyById = async (id: number) => {
-  const property = await prisma.property.findUnique({ where: { id } ,include:{images:true,nearbyPlaces:true,user:true
-
-  }});
-  if (!property) throw new AppError("Property not found", 404);
-  return property;
-};
-
+import { Prisma, PropertyType, GenderRestriction } from "@prisma/client";
 type PropertyImage = {
   url: string;
   publicId: string;
+  caption?: string;
+};
+interface GetAllPropertiesParams {
+  page: number;
+  limit: number;
+  search?: string;
+  nsfasAccredited?: boolean;
+  propertyTypes?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  parking?: boolean;
+  genderPreferences?: string;
+  province?: string;
+  town?: string;
+}
+
+export const getAllProperties = async ({
+  page,
+  limit,
+  search,
+  nsfasAccredited,
+  propertyTypes,
+  minPrice,
+  maxPrice,
+  parking,
+  genderPreferences,
+  province,
+  town,
+}: GetAllPropertiesParams) => {
+  try {
+    const where: Prisma.PropertyWhereInput = {
+      ...(search && {
+        OR: [
+          { title: { contains: search, mode: "insensitive" } },
+          { description: { contains: search, mode: "insensitive" } },
+          { town: { contains: search, mode: "insensitive" } },
+          { suburb: { contains: search, mode: "insensitive" } },
+          { address: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+
+      ...(nsfasAccredited !== undefined && { nsfasAccredited }),
+
+      ...(propertyTypes?.length && {
+        propertyType: { in: propertyTypes as any[] },
+      }),
+
+      ...((minPrice !== undefined || maxPrice !== undefined) && {
+        monthlyRent: {
+          ...(minPrice !== undefined && { gte: minPrice }),
+          ...(maxPrice !== undefined && { lte: maxPrice }),
+        },
+      }),
+
+      ...(parking !== undefined && { parking }),
+
+      ...(genderPreferences && {
+        genderPreferences: genderPreferences as any,
+      }),
+
+      ...(province && {
+        province: { equals: province, mode: "insensitive" },
+      }),
+
+      ...(town && {
+        town: { equals: town, mode: "insensitive" },
+      }),
+    };
+
+    const skip = (page - 1) * limit;
+
+    const [properties, totalProperties] = await Promise.all([
+      prisma.property.findMany({
+        where,
+        include: {
+          images: true,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        skip,
+        take: limit,
+      }),
+
+      prisma.property.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(totalProperties / limit);
+
+    return {
+      properties,
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalProperties,
+        limit,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+    };
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
+export const getAllbyId = async (id: number) => {
+  try {
+    return await prisma.property.findMany({
+      where: { landlordId: id },
+      include: {
+        images: true,
+        nearbyPlaces: true,
+      },
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
+};
+
+
+
+
+export const getPropertyById = async (id: number) => {
+  const property = await prisma.property.findUnique({
+    where: { id },
+    include: {
+      images: true,
+      nearbyPlaces: true,
+      user: {
+        select: {
+          id: true,
+          username: true,
+          number: true,
+        },
+      },
+    },
+  });
+
+  if (!property) {
+    throw new AppError("Property not found.", 404);
+  }
+
+  return property;
+};
 export const addProperty = async (
   data: CreatePropertyInput,
   userId: number,
-  images: PropertyImage[]
+  images: PropertyImage[],
 ) => {
   try {
     const {
       availableFrom,
       nearbyPlaces = [],
       ...rest
-    } = data
+    } = data;
 
     return await prisma.property.create({
       data: {
@@ -1515,14 +2779,16 @@ export const addProperty = async (
         images: true,
         nearbyPlaces: true,
       },
-    })
+    });
   } catch (error) {
-    throw handlePrismaError(error)
+    handlePrismaError(error);
   }
-}
-export const deletePropertyById = async (id: number) => {
+};
+export const deletePropertyById = async (
+  id: number,
+  userId: number,
+) => {
   try {
-    // Find property and its images
     const property = await prisma.property.findUnique({
       where: { id },
       include: {
@@ -1535,26 +2801,41 @@ export const deletePropertyById = async (id: number) => {
     });
 
     if (!property) {
-      throw new AppError("Property not found", 404);
+      throw new AppError("Property not found.", 404);
     }
 
-    // Delete property from database
+    // Verify ownership before deletion.
+    if (property.landlordId !== userId) {
+      throw new AppError(
+        "You are not authorized to delete this property.",
+        403,
+      );
+    }
+
     await prisma.property.delete({
       where: { id },
     });
 
-    // Delete images from Cloudinary
-    const deletionResults = await Promise.allSettled(
+    // Delete Cloudinary images after the database deletion.
+    const results = await Promise.allSettled(
       property.images.map((image) =>
-        cloudinary.uploader.destroy(image.publicId)
-      )
+        cloudinary.uploader.destroy(image.publicId),
+      ),
     );
 
-    console.log("Cloudinary deletion results:", deletionResults);
+    const failedDeletions = results.filter(
+      (result) => result.status === "rejected",
+    );
+
+    if (failedDeletions.length > 0) {
+      console.error(
+        `${failedDeletions.length} Cloudinary image(s) could not be deleted.`,
+      );
+    }
 
     return { success: true };
   } catch (error) {
-    throw handlePrismaError(error);
+    handlePrismaError(error);
   }
 };
 
@@ -1765,128 +3046,208 @@ export const updateProperty = async (
       )
     )
 
-    throw handlePrismaError(error)
+    handlePrismaError(error)
   }
 }
 
-============================================================
-FILE: backend/src/services/saved-property.service.ts
-============================================================
-import prisma from "../config/db";
 
+==================================================
+FILE: backend/src/services/saved-property.service.ts
+==================================================
+import prisma from "../config/db";
+import { AppError } from "../errors/errors";
+import { handlePrismaError } from "../utils/handlePrismaError";
+
+// SAVE PROPERTY
 export const saveProperty = async (
   userId: number,
   propertyId: number
 ) => {
-  // Check whether the property exists
-  const property = await prisma.property.findUnique({
-    where: { id: propertyId },
-    select: { id: true },
-  });
+  try {
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId },
+      select: { id: true },
+    });
 
-  if (!property) {
-    throw new Error("Property not found.");
-  }
+    if (!property) {
+      throw new AppError("Property not found.", 404);
+    }
 
-  // Create the saved property.
-  // The composite unique constraint prevents duplicates.
-  const savedProperty = await prisma.savedProperty.upsert({
-    where: {
-      userId_propertyId: {
+    // The composite unique constraint prevents duplicate saves.
+    return await prisma.savedProperty.upsert({
+      where: {
+        userId_propertyId: {
+          userId,
+          propertyId,
+        },
+      },
+      update: {},
+      create: {
         userId,
         propertyId,
       },
-    },
-    update: {},
-    create: {
-      userId,
-      propertyId,
-    },
-  });
-
-  return savedProperty;
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
+// REMOVE SAVED PROPERTY
 export const removeSavedProperty = async (
   userId: number,
   propertyId: number
 ) => {
-  const result = await prisma.savedProperty.deleteMany({
-    where: {
-      userId,
-      propertyId,
-    },
-  });
+  try {
+    const result = await prisma.savedProperty.deleteMany({
+      where: {
+        userId,
+        propertyId,
+      },
+    });
 
-  return result.count > 0;
+    return result.count > 0;
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
+// GET SAVED PROPERTIES
 export const getSavedProperties = async (userId: number) => {
-  const savedProperties = await prisma.savedProperty.findMany({
-    where: { userId },
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      property: {
-        include: {
-          images: true,
-          nearbyPlaces: true,
-          user: {
-            select: {
-              username: true,
-              number: true,
+  try {
+    return await prisma.savedProperty.findMany({
+      where: { userId },
+      orderBy: {
+        createdAt: "desc",
+      },
+      include: {
+        property: {
+          include: {
+            images: true,
+            nearbyPlaces: true,
+            user: {
+              select: {
+                username: true,
+                number: true,
+              },
             },
           },
         },
       },
-    },
-  });
-
-  return savedProperties;
+    });
+  } catch (error) {
+    handlePrismaError(error);
+  }
 };
 
-============================================================
-FILE: backend/src/services/user.service.ts
-============================================================
-import prisma from "../config/db"
-import { handlePrismaError } from "../utils/handlePrismaError"
-import type { updateUserInput } from "@shared/schema/user.schema"
-import * as bcrypt from "bcrypt-ts"
-import { AppError } from "../errors/errors"
-import { randomInt } from "crypto"
 
+==================================================
+FILE: backend/src/services/user.service.ts
+==================================================
+import prisma from "../config/db";
+import { handlePrismaError } from "../utils/handlePrismaError";
+import type { updateUserInput } from "@shared/schema/user.schema";
+
+import * as bcrypt from "bcrypt-ts";
+import { randomInt } from "crypto";
+
+import { AppError } from "../errors/errors";
+import { createEmailVerification } from "./auth.service";
 import {
   sendPasswordResetEmail,
   sendPasswordResetSuccessEmail,
-} from "../mailtrap/emails"
+} from "../mailtrap/emails";
+
 interface ChangePasswordInput {
-  currentPassword: string
-  newPassword: string
+  currentPassword: string;
+  newPassword: string;
 }
+
+interface ResetPasswordInput {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
 export const getUser = async (id: number) => {
   try {
-    return await prisma.user.findUnique({ where: { id } });
+    return await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        number: true,
+        role: true,
+        emailVerified: true,
+      },
+    });
   } catch (error) {
+    console.error("getUser failed:", error);
     handlePrismaError(error);
   }
 };
+
+// DELETE USER
 export const deleteUser = async (id: number) => {
   try {
-    await prisma.user.delete({ where: { id } });
+    await prisma.user.delete({
+      where: { id },
+    });
+
+    return true;
   } catch (error) {
     handlePrismaError(error);
   }
 };
+
+// UPDATE USER PROFILE
 export const updateUser = async (
   id: number,
-  data: updateUserInput
+  data: updateUserInput,
 ) => {
   try {
-    return await prisma.user.update({
+    const currentUser = await prisma.user.findUnique({
+      where: { id },
+      select: { email: true },
+    });
+
+    if (!currentUser) {
+      throw new AppError("User account not found.", 404);
+    }
+
+    const oldEmail = currentUser.email.trim().toLowerCase();
+    const newEmail = data.email?.trim().toLowerCase();
+
+    const emailChanged =
+      newEmail !== undefined && newEmail !== oldEmail;
+
+    console.log("EMAIL COMPARISON:", {
+      oldEmail,
+      newEmail,
+      emailChanged,
+    });
+
+    // Check whether another account owns the new email.
+    if (emailChanged && newEmail) {
+      const existingUser = await prisma.user.findUnique({
+        where: { email: newEmail },
+        select: { id: true },
+      });
+
+      if (existingUser && existingUser.id !== id) {
+        throw new AppError(
+          "This email address is already in use.",
+          409,
+        );
+      }
+    }
+
+    const updatedUser = await prisma.user.update({
       where: { id },
       data: {
         ...data,
+        ...(newEmail !== undefined ? { email: newEmail } : {}),
+        ...(emailChanged ? { emailVerified: false } : {}),
       },
       select: {
         id: true,
@@ -1894,94 +3255,111 @@ export const updateUser = async (
         email: true,
         number: true,
         role: true,
+        emailVerified: true,
       },
-    })
+    });
+
+    // Send verification email if the email address changed.
+    if (emailChanged) {
+      try {
+        await createEmailVerification(id, updatedUser.email);
+        console.log("Verification email sent successfully.");
+      } catch (error) {
+        console.error("Verification email failed:", error);
+
+        throw new AppError(
+          "Your email was updated, but the verification email could not be sent. Please request a new verification code.",
+          503,
+        );
+      }
+    }
+
+    return {
+      ...updatedUser,
+      emailVerificationRequired: emailChanged,
+    };
   } catch (error) {
-    throw handlePrismaError(error)
+    handlePrismaError(error);
   }
-}
-// export const forgotPassword =async(email:string,data:ForgotPasswordInput)=>{
-//   try {
-//     const user=await prisma.user.update({where:{email:email},data})
-//     return user
-//   } catch (error) {
-//     handlePrismaError(error);
-//   }
-// }
-// export const resertPassword =async(email:string,data:ResetPasswordInput)=>{
-//   try {
-//     const user=await prisma.user.update({where:{email:email},data})
-//     return user
-//   } catch (error) {
-//     handlePrismaError(error);
-//   }
-// }
+};
+// CHANGE PASSWORD
 export const changeUserPassword = async (
   userId: number,
-  data: ChangePasswordInput
+  data: ChangePasswordInput,
 ) => {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      password: true,
-    },
-  })
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        password: true,
+      },
+    });
 
-  if (!user) {
-    throw new AppError("User account not found.", 404)
+    if (!user) {
+      throw new AppError("User account not found.", 404);
+    }
+
+    const isPasswordCorrect = await bcrypt.compare(
+      data.currentPassword,
+      user.password,
+    );
+
+    if (!isPasswordCorrect) {
+      throw new AppError(
+        "Your current password is incorrect.",
+        400,
+      );
+    }
+
+    const isSamePassword = await bcrypt.compare(
+      data.newPassword,
+      user.password,
+    );
+
+    if (isSamePassword) {
+      throw new AppError(
+        "Your new password must be different from your current password.",
+        400,
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(
+      data.newPassword,
+      10,
+    );
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: hashedPassword,
+      },
+    });
+
+    return true;
+  } catch (error) {
+    handlePrismaError(error);
   }
+};
 
-  const isPasswordCorrect = await bcrypt.compare(
-    data.currentPassword,
-    user.password
-  )
-
-  if (!isPasswordCorrect) {
-    throw new AppError("Your current password is incorrect.", 400)
-  }
-
-  const isSamePassword = await bcrypt.compare(
-    data.newPassword,
-    user.password
-  )
-
-  if (isSamePassword) {
-    throw new AppError(
-      "Your new password must be different from your current password.",
-      400
-    )
-  }
-
-  const hashedPassword = await bcrypt.hash(data.newPassword, 10)
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      password: hashedPassword,
-    },
-  })
-
-  return true
-}
+// FORGOT PASSWORD
 export const forgotPassword = async (email: string) => {
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = email.trim().toLowerCase();
 
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
-    select: { id: true, email: true },
-  })
+    select: {
+      id: true,
+      email: true,
+    },
+  });
 
   // Do not reveal whether an account exists.
-  if (!user) return true
+  if (!user) return true;
 
-  // Generate a cryptographically secure 5-digit OTP.
-  const otp = randomInt(10000, 100000).toString()
-
-  // Hash the OTP before storing it.
-  const otpHash = await bcrypt.hash(otp, 10)
-
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+  const otp = randomInt(10000, 100000).toString();
+  const otpHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
   await prisma.passwordReset.upsert({
     where: { email: normalizedEmail },
@@ -1997,70 +3375,64 @@ export const forgotPassword = async (email: string) => {
       expiresAt,
       attempts: 0,
     },
-  })
+  });
 
   try {
-    await sendPasswordResetEmail(normalizedEmail, otp)
+    await sendPasswordResetEmail(normalizedEmail, otp);
   } catch (error) {
-    // Invalidate the OTP if email delivery fails.
+    // Only invalidate the OTP created by this request.
     await prisma.passwordReset.deleteMany({
-      where: { email: normalizedEmail },
-    })
+      where: {
+        email: normalizedEmail,
+        otpHash,
+      },
+    });
 
-    throw error
+    // Keep the response generic to avoid revealing account existence.
+    console.error("Password reset email delivery failed:", error);
   }
 
-  return true
-}
-interface ResetPasswordInput {
-  email: string
-  otp: string
-  newPassword: string
-}
+  return true;
+};
 
-interface ResetPasswordInput {
-  email: string
-  otp: string
-  newPassword: string
-}
-
+// RESET PASSWORD
 export const resetPassword = async (data: ResetPasswordInput) => {
-  const email = data.email.trim().toLowerCase()
+  const email = data.email.trim().toLowerCase();
 
   const resetRecord = await prisma.passwordReset.findUnique({
     where: { email },
-  })
+  });
 
   if (!resetRecord) {
-    throw new AppError("Invalid or expired verification code.", 400)
+    throw new AppError("Invalid or expired verification code.", 400);
   }
 
   if (resetRecord.expiresAt <= new Date()) {
     await prisma.passwordReset.deleteMany({
       where: { id: resetRecord.id },
-    })
+    });
 
-    throw new AppError("Your verification code has expired.", 400)
+    throw new AppError("Your verification code has expired.", 400);
   }
 
   if (resetRecord.attempts >= 5) {
     await prisma.passwordReset.deleteMany({
       where: { id: resetRecord.id },
-    })
+    });
 
     throw new AppError(
       "Too many incorrect attempts. Please request a new code.",
-      429
-    )
+      429,
+    );
   }
 
   const isValidOTP = await bcrypt.compare(
     data.otp,
-    resetRecord.otpHash
-  )
+    resetRecord.otpHash,
+  );
 
   if (!isValidOTP) {
-    const updatedRecord = await prisma.passwordReset.updateMany({
+    const result = await prisma.passwordReset.updateMany({
       where: {
         id: resetRecord.id,
         attempts: { lt: 5 },
@@ -2068,27 +3440,30 @@ export const resetPassword = async (data: ResetPasswordInput) => {
       data: {
         attempts: { increment: 1 },
       },
-    })
+    });
 
-    if (updatedRecord.count === 0) {
+    if (result.count === 0) {
       throw new AppError(
         "Too many incorrect attempts. Please request a new code.",
-        429
-      )
+        429,
+      );
     }
 
     if (resetRecord.attempts + 1 >= 5) {
       await prisma.passwordReset.deleteMany({
-        where: { id: resetRecord.id },
-      })
+        where: {
+          id: resetRecord.id,
+          otpHash: resetRecord.otpHash,
+        },
+      });
 
       throw new AppError(
         "Too many incorrect attempts. Please request a new code.",
-        429
-      )
+        429,
+      );
     }
 
-    throw new AppError("Incorrect verification code.", 400)
+    throw new AppError("Incorrect verification code.", 400);
   }
 
   const user = await prisma.user.findUnique({
@@ -2098,26 +3473,27 @@ export const resetPassword = async (data: ResetPasswordInput) => {
       email: true,
       password: true,
     },
-  })
+  });
 
   if (!user) {
-    throw new AppError("User account not found.", 404)
+    throw new AppError("User account not found.", 404);
   }
 
   const isSamePassword = await bcrypt.compare(
     data.newPassword,
-    user.password
-  )
+    user.password,
+  );
 
   if (isSamePassword) {
     throw new AppError(
       "Your new password must be different from your old password.",
-      400
-    )
+      400,
+    );
   }
 
-  const hashedPassword = await bcrypt.hash(data.newPassword, 10)
+  const hashedPassword = await bcrypt.hash(data.newPassword, 10);
 
+  // Consume the OTP and update the password atomically.
   await prisma.$transaction(async (tx) => {
     const consumedOTP = await tx.passwordReset.deleteMany({
       where: {
@@ -2126,28 +3502,154 @@ export const resetPassword = async (data: ResetPasswordInput) => {
         expiresAt: { gt: new Date() },
         attempts: { lt: 5 },
       },
-    })
+    });
 
     if (consumedOTP.count !== 1) {
       throw new AppError(
         "Invalid or expired verification code.",
-        400
-      )
+        400,
+      );
     }
 
     await tx.user.update({
       where: { id: user.id },
-      data: { password: hashedPassword },
-    })
-  })
+      data: {
+        password: hashedPassword,
+      },
+    });
+  });
 
-  // Email confirmation is sent after the database transaction commits.
+  // Send confirmation after the database transaction succeeds.
   try {
-  await sendPasswordResetSuccessEmail(email)
-} catch (error) {
-  console.error("Password reset confirmation email failed:", error)
-}
+    await sendPasswordResetSuccessEmail(email);
+  } catch (error) {
+    console.error(
+      "Password reset confirmation email failed:",
+      error,
+    );
+  }
 
-  return true
-}
+  return true;
+};
 
+
+==================================================
+FILE: backend/src/utils/apiResponce.ts
+==================================================
+export const successResponse = (
+  data: unknown,
+  message = "Success",
+) => ({
+  success: true,
+  message,
+  data,
+});
+
+export const errorResponse = (message: string) => ({
+  success: false,
+  message,
+  data: null,
+});
+
+export const validationError = (errors:  unknown) => ({
+  success: false,
+  message: "Input validation failed.",
+  errors,
+  data: null,
+});
+
+
+==================================================
+FILE: backend/src/utils/asyncHandler.ts
+==================================================
+import type { RequestHandler } from "express";
+
+export const asyncHandler = (fn: RequestHandler): RequestHandler => {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+};
+
+
+==================================================
+FILE: backend/src/utils/generateTokens.ts
+==================================================
+import jwt from "jsonwebtoken";
+import type { Response } from "express";
+import { AppError } from "../errors/errors";
+
+const TOKEN_EXPIRY = 7 * 24 * 60 * 60 * 1000;
+
+export const generateWebTokens = (
+  userId: number,
+  res: Response,
+): string => {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    throw new AppError("Server configuration error.", 500);
+  }
+
+  const token = jwt.sign({ userId }, secret, {
+    expiresIn: "7d",
+  });
+
+  const isProduction = process.env.NODE_ENV === "production";
+
+  res.cookie("jwt", token, {
+    maxAge: TOKEN_EXPIRY,
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+  });
+
+  return token;
+};
+
+
+==================================================
+FILE: backend/src/utils/handlePrismaError.ts
+==================================================
+import { Prisma } from "@prisma/client";
+import { AppError } from "../errors/errors";
+
+export const handlePrismaError = (error: unknown): never => {
+  // Preserve application errors without logging them as Prisma errors.
+  if (error instanceof AppError) {
+    throw error;
+  }
+
+  console.error("Prisma error:", error);
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    switch (error.code) {
+      case "P2002":
+        throw new AppError(
+          "A record with this information already exists.",
+          409,
+        );
+
+      case "P2025":
+        throw new AppError(
+          "The requested record could not be found.",
+          404,
+        );
+
+      case "P2003":
+        throw new AppError(
+          "This operation cannot be completed because related records exist.",
+          409,
+        );
+
+      default:
+        throw new AppError("A database operation failed.", 500);
+    }
+  }
+
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    throw new AppError("Invalid database operation.", 400);
+  }
+
+  throw new AppError("An unexpected database error occurred.", 500);
+};
