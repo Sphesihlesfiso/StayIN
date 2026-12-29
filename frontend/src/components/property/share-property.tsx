@@ -77,12 +77,14 @@ export function ShareProperty({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
-        <Button variant="outline" className="gap-2">
-          <Share2 className="h-4 w-4" />
-          Share
-        </Button>
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger
+        render={
+          <Button variant="outline" className="gap-2">
+            <Share2 className="h-4 w-4" />
+            Share
+          </Button>
+        }
+      ></DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
         {/* Keep your existing DropdownMenuGroups here */}

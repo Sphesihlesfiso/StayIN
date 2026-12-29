@@ -37,7 +37,6 @@ export default function Property() {
         const res = await api.get(`properties/${id}`)
         setProperty(res.data.data)
         setImages(res.data.data?.images)
-        console.log(`This is the data res`, res)
       } catch (error) {
         console.error("Failed to fetch property ", error)
       } finally {

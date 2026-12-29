@@ -49,12 +49,9 @@ export function LegalLayout({
           <p>
             Questions about these documents? Contact the StayIn team at{" "}
             <a
-              href="mailto:REPLACE_WITH_SUPPORT_EMAIL"
+              href="mailto:mabasosphesihle25@gmail.com"
               className="text-primary underline"
-            >
-              REPLACE_WITH_SUPPORT_EMAIL
-            </a>
-            .
+            ></a>
           </p>
 
           <div className="mt-4 flex flex-wrap gap-4">

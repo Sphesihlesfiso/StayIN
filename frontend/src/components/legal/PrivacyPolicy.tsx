@@ -238,9 +238,7 @@ export default function PrivacyPolicy() {
           For privacy-related questions, access requests or complaints, contact:
         </p>
         <ul>
-          <li>Email: REPLACE WITH PRIVACY EMAIL</li>
-          <li>Information Officer: REPLACE WITH NAME OR DESIGNATED CONTACT</li>
-          <li>Address: REPLACE WITH BUSINESS ADDRESS</li>
+          <li>Information Officer: mabasosphesihle@gmail.com</li>
         </ul>
         <p>
           You may also contact the South African Information Regulator through

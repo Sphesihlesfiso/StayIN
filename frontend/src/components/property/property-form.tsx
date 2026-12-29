@@ -273,8 +273,6 @@ export default function PropertyForm({
     }
 
     await onSave(data, imagesToSave, removedImages, captionsToUpdate)
-
-    console.log("Property form submitted successfully")
   }
 
   return (

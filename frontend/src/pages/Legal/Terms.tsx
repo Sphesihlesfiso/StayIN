@@ -269,9 +269,8 @@ export default function Terms() {
         <h2>16. Contact</h2>
         <p>For questions about these Terms, contact:</p>
         <ul>
-          <li>StayIn: REPLACE WITH LEGAL OR BUSINESS NAME</li>
-          <li>Email: REPLACE WITH SUPPORT EMAIL</li>
-          <li>Address: REPLACE WITH BUSINESS ADDRESS</li>
+          <li>StayIn</li>
+          <li>Email: mabasosphesihle25@gmail.com</li>
         </ul>
       </section>
     </LegalLayout>

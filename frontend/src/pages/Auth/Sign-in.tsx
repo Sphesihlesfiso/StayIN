@@ -19,9 +19,6 @@ export default function LoginPage() {
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        console.log("HTTP status:", err.response?.status)
-        console.log("Backend response:", err.response?.data)
-
         const message = err.response?.data?.message
 
         toast.error(

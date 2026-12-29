@@ -22,7 +22,7 @@ interface LocationState {
 }
 export function VerifyEmail() {
   const setAuthUser = useAuthStore((state) => state.setAuthUser)
-  console.log(useAuthStore.getState())
+
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -83,7 +83,6 @@ export function VerifyEmail() {
       navigate(isProfileUpdate ? "/profile" : "/")
     } catch (error) {
       toast.error(getErrorMessage(error, "Unable to verify your email."))
-      console.log(error)
     } finally {
       setIsLoading(false)
     }

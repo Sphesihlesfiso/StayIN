@@ -144,8 +144,7 @@ export default function CookiePolicy() {
         <h2>9. Contact us</h2>
         <p>If you have questions about our use of cookies, contact us at:</p>
         <ul>
-          <li>Email: REPLACE WITH SUPPORT EMAIL</li>
-          <li>Website: StayIn</li>
+          <li>Email: mabasosphesihle25@gmail.com</li>
         </ul>
       </section>
     </LegalLayout>
