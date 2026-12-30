@@ -40,7 +40,7 @@ export type NearbyPlace = z.infer<typeof nearbyPlaceSchema>
 export type CreateNearbyPlaceInput = z.infer<
   typeof createNearbyPlaceSchema
 >
-
+export type NearbyPlaceType = z.infer<typeof nearbyPlaceTypeSchema>
 export type UpdateNearbyPlaceInput = z.infer<
   typeof updateNearbyPlaceSchema
 >
