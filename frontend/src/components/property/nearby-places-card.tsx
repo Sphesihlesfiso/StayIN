@@ -7,15 +7,17 @@ import {
   Utensils,
   MapPin,
   Navigation,
-  Store,
   Plus,
+  Store,
 } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { type NearbyPlaceType } from "@/types/property/property"
-import { type NearbyPlace } from "../../../../shared/schema/nearbyPlace.schema"
+import {
+  type NearbyPlace,
+  type NearbyPlaceType,
+} from "../../../../shared/schema/nearbyPlace.schema"
 
 interface NearbyPlacesCardProps {
   places: NearbyPlace[]
