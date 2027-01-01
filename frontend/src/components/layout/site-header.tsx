@@ -5,22 +5,22 @@ import SearchFilter, { type PropertyFilters } from "@/components/search-filter"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { MenuIcon } from "lucide-react"
 import { useAuthStore } from "../../store/useAuthStore"
-import { useNavigate, useSearchParams } from "react-router"
+import { useNavigate, useSearchParams, useLocation } from "react-router"
 
 export function SiteHeader() {
   const { toggleSidebar } = useSidebar()
   const { authUser } = useAuthStore()
   const navigate = useNavigate()
+  const location = useLocation()
   const [, setSearchParams] = useSearchParams()
+
+  const isHomePage = location.pathname === "/"
 
   function handleApplyFilters(filters: PropertyFilters) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
 
-      // Reset pagination whenever filters change.
       next.delete("page")
-
-      // Remove previous filter values.
       next.delete("search")
       next.delete("nsfasAccredited")
       next.delete("propertyTypes")
@@ -38,7 +38,6 @@ export function SiteHeader() {
         next.set("propertyTypes", filters.accommodationTypes.join(","))
       }
 
-      // R20,000 means no maximum rent restriction.
       if (filters.maxPrice < 20000) {
         next.set("maxPrice", String(filters.maxPrice))
       }
@@ -58,9 +57,11 @@ export function SiteHeader() {
         </button>
 
         <div className="flex min-w-0 items-center justify-end gap-3">
-          <div className="hidden w-full max-w-md sm:block">
-            <SearchFilter onApply={handleApplyFilters} />
-          </div>
+          {isHomePage && (
+            <div className="hidden w-full max-w-md sm:block">
+              <SearchFilter onApply={handleApplyFilters} />
+            </div>
+          )}
 
           <ModeToggle />
 
@@ -94,9 +95,11 @@ export function SiteHeader() {
         </div>
       </div>
 
-      <div className="border-t px-4 py-3 sm:hidden">
-        <SearchFilter onApply={handleApplyFilters} />
-      </div>
+      {isHomePage && (
+        <div className="border-t px-4 py-3 sm:hidden">
+          <SearchFilter onApply={handleApplyFilters} />
+        </div>
+      )}
     </header>
   )
 }

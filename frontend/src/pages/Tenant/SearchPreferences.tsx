@@ -4,13 +4,30 @@ import {
   PROPERTY_TYPES,
   GENDER_TYPES,
 } from "../../../../shared/schema/property.schema"
-
+import { provinces } from "@/assets/json-files"
 import { useSearchPreferenceStore } from "@/store/useSearchPreferenceStore"
 
 import type {
   SearchPreference,
   SearchPreferenceInput,
 } from "@/types/property/search-preference"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 
 interface FormState {
   province: string
@@ -73,18 +90,31 @@ export default function SearchPreferences() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
-        <p className="text-muted-foreground">Loading your preferences...</p>
+      <div className="container mx-auto max-w-5xl px-4 py-8">
+        <p className="text-sm text-muted-foreground">
+          Loading your preferences...
+        </p>
       </div>
     )
   }
 
   return (
-    <>
+    <main className="container mx-auto max-w-5xl space-y-8 px-4 py-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight">
+          Search preferences
+        </h1>
+
+        <p className="text-sm text-muted-foreground">
+          Tell us what kind of accommodation you are looking for. We can use
+          these preferences to notify you when matching properties are listed.
+        </p>
+      </div>
+
       {error && (
         <div
           role="alert"
-          className="mx-auto max-w-3xl px-4 pt-4 text-sm text-destructive"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
         >
           {error}
         </div>
@@ -94,7 +124,7 @@ export default function SearchPreferences() {
         key={preference?.id ?? "new"}
         preference={preference}
       />
-    </>
+    </main>
   )
 }
 
@@ -171,7 +201,6 @@ function SearchPreferencesForm({ preference }: SearchPreferencesFormProps) {
 
     try {
       await savePreference(data)
-
       setSuccess("Your search preferences have been saved.")
     } catch {
       setError("Could not save your preferences. Please try again.")
@@ -190,7 +219,6 @@ function SearchPreferencesForm({ preference }: SearchPreferencesFormProps) {
 
     try {
       await removePreference()
-
       setSuccess("Your search preferences have been deleted.")
     } catch {
       setError("Could not delete your preferences. Please try again.")
@@ -198,20 +226,11 @@ function SearchPreferencesForm({ preference }: SearchPreferencesFormProps) {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <div>
-        <h1 className="text-2xl font-bold">Search preferences</h1>
-
-        <p className="mt-2 text-sm text-muted-foreground">
-          Tell us what kind of accommodation you are looking for. We can use
-          these preferences to notify you when matching properties are listed.
-        </p>
-      </div>
-
+    <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div
           role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
         >
           {error}
         </div>
@@ -220,224 +239,294 @@ function SearchPreferencesForm({ preference }: SearchPreferencesFormProps) {
       {success && (
         <div
           role="status"
-          className="rounded-md bg-green-100 p-3 text-sm text-green-800"
+          className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
         >
           {success}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8 rounded-xl border p-6">
-        {/* Preferred location */}
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Preferred location</h2>
+      {/* Preferred location */}
+      <Card className="rounded-xl">
+        <CardHeader>
+          <CardTitle>Preferred location</CardTitle>
+          <CardDescription>
+            Choose where you would like to find accommodation.
+          </CardDescription>
+        </CardHeader>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label htmlFor="province" className="text-sm font-medium">
-                Province
-              </label>
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <label htmlFor="province" className="text-sm font-medium">
+              Province
+            </label>
 
-              <input
-                id="province"
-                value={form.province}
-                onChange={(event) =>
-                  updateField("province", event.target.value)
-                }
-                placeholder="e.g. Western Cape"
-                maxLength={100}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="town" className="text-sm font-medium">
-                Town or city
-              </label>
-
-              <input
-                id="town"
-                value={form.town}
-                onChange={(event) => updateField("town", event.target.value)}
-                placeholder="e.g. Stellenbosch"
-                maxLength={100}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Monthly rent */}
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Monthly rent</h2>
-
-          <p className="text-sm text-muted-foreground">
-            Leave either field empty if you do not have a limit.
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label htmlFor="minPrice" className="text-sm font-medium">
-                Minimum rent (R)
-              </label>
-
-              <input
-                id="minPrice"
-                type="number"
-                min="0"
-                max="1000000"
-                step="0.01"
-                value={form.minPrice}
-                onChange={(event) =>
-                  updateField("minPrice", event.target.value)
-                }
-                placeholder="No minimum"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="maxPrice" className="text-sm font-medium">
-                Maximum rent (R)
-              </label>
-
-              <input
-                id="maxPrice"
-                type="number"
-                min="0"
-                max="1000000"
-                step="0.01"
-                value={form.maxPrice}
-                onChange={(event) =>
-                  updateField("maxPrice", event.target.value)
-                }
-                placeholder="No maximum"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Property types */}
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Property type</h2>
-
-          <p className="text-sm text-muted-foreground">
-            Select all the types of accommodation you would consider.
-          </p>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {PROPERTY_TYPES.map((propertyType) => (
-              <label
-                key={propertyType}
-                className="flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  checked={form.propertyTypes.includes(propertyType)}
-                  onChange={() => togglePropertyType(propertyType)}
-                  className="size-4 accent-primary"
-                />
-
-                {propertyType.replaceAll("_", " ")}
-              </label>
-            ))}
-          </div>
-        </section>
-
-        {/* Accommodation requirements */}
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">Accommodation requirements</h2>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <label htmlFor="nsfasAccredited" className="text-sm font-medium">
-                NSFAS accredited
-              </label>
-
-              <select
-                id="nsfasAccredited"
-                value={form.nsfasAccredited}
-                onChange={(event) =>
-                  updateField("nsfasAccredited", event.target.value)
-                }
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              >
-                <option value="">No preference</option>
-                <option value="true">Yes</option>
-                <option value="false">No</option>
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="parking" className="text-sm font-medium">
-                Parking
-              </label>
-
-              <select
-                id="parking"
-                value={form.parking}
-                onChange={(event) => updateField("parking", event.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              >
-                <option value="">No preference</option>
-                <option value="true">Parking required</option>
-                <option value="false">Parking not required</option>
-              </select>
-            </div>
-          </div>
-        </section>
-
-        {/* Tenant gender */}
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Your gender</h2>
-
-          <p className="text-sm text-muted-foreground">
-            This is used to check whether you are eligible for properties with
-            gender restrictions. It is not a roommate gender preference.
-          </p>
-
-          <select
-            id="genderPreferences"
-            value={form.genderPreferences}
-            onChange={(event) =>
-              updateField("genderPreferences", event.target.value)
-            }
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-          >
-            <option value="">Prefer not to specify</option>
-
-            {GENDER_TYPES.filter((gender) => gender !== "Mixed").map(
-              (gender) => (
-                <option key={gender} value={gender}>
-                  {gender.replaceAll("_", " ")}
-                </option>
-              )
-            )}
-          </select>
-        </section>
-
-        {/* Actions */}
-        <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:justify-between">
-          {preference && (
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={isSaving}
-              className="rounded-md border border-destructive px-4 py-2 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
+            <Select
+              value={form.province || "all"}
+              onValueChange={(value) =>
+                updateField(
+                  "province",
+                  value === null || value === "all" ? "" : value
+                )
+              }
             >
-              Delete preferences
-            </button>
-          )}
+              <SelectTrigger id="province" className="w-full rounded-xl">
+                <SelectValue placeholder="Select province" />
+              </SelectTrigger>
 
-          <button
-            type="submit"
+              <SelectContent>
+                <SelectItem value="all">All provinces</SelectItem>
+
+                {provinces.map((province) => (
+                  <SelectItem key={province} value={province}>
+                    {province}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="town" className="text-sm font-medium">
+              Town or city
+            </label>
+
+            <Input
+              id="town"
+              value={form.town}
+              onChange={(event) => updateField("town", event.target.value)}
+              placeholder="e.g. Stellenbosch"
+              maxLength={100}
+              className="rounded-xl"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Monthly rent */}
+      <Card className="rounded-xl">
+        <CardHeader>
+          <CardTitle>Monthly rent</CardTitle>
+          <CardDescription>
+            Set your preferred monthly rental range. Leave either field empty if
+            you do not have a limit.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <label htmlFor="minPrice" className="text-sm font-medium">
+              Minimum rent (R)
+            </label>
+
+            <Input
+              id="minPrice"
+              type="number"
+              min="0"
+              max="1000000"
+              step="0.01"
+              value={form.minPrice}
+              onChange={(event) => updateField("minPrice", event.target.value)}
+              placeholder="No minimum"
+              className="rounded-xl"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="maxPrice" className="text-sm font-medium">
+              Maximum rent (R)
+            </label>
+
+            <Input
+              id="maxPrice"
+              type="number"
+              min="0"
+              max="1000000"
+              step="0.01"
+              value={form.maxPrice}
+              onChange={(event) => updateField("maxPrice", event.target.value)}
+              placeholder="No maximum"
+              className="rounded-xl"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Property types */}
+      <Card className="rounded-xl">
+        <CardHeader>
+          <CardTitle>Property type</CardTitle>
+          <CardDescription>
+            Select all the types of accommodation you would consider.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {PROPERTY_TYPES.map((propertyType) => {
+              const selected = form.propertyTypes.includes(propertyType)
+
+              return (
+                <label
+                  key={propertyType}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 text-sm transition-colors ${
+                    selected
+                      ? "border-primary bg-primary/5"
+                      : "hover:bg-muted/50"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected}
+                    onChange={() => togglePropertyType(propertyType)}
+                    className="size-4 accent-primary"
+                  />
+
+                  <span className="font-medium">
+                    {propertyType.replaceAll("_", " ")}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Accommodation requirements */}
+      <Card className="rounded-xl">
+        <CardHeader>
+          <CardTitle>Accommodation requirements</CardTitle>
+          <CardDescription>
+            Specify any additional requirements for your accommodation.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <label htmlFor="nsfasAccredited" className="text-sm font-medium">
+              NSFAS accreditation
+            </label>
+
+            <Select
+              value={form.nsfasAccredited || "any"}
+              onValueChange={(value) =>
+                updateField(
+                  "nsfasAccredited",
+                  value === null || value === "any" ? "" : value
+                )
+              }
+            >
+              <SelectTrigger id="nsfasAccredited" className="w-full rounded-xl">
+                <SelectValue placeholder="Select preference" />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem value="any">No preference</SelectItem>
+                <SelectItem value="true">Yes</SelectItem>
+                <SelectItem value="false">No</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="parking" className="text-sm font-medium">
+              Parking
+            </label>
+
+            <Select
+              value={form.parking || "any"}
+              onValueChange={(value) =>
+                updateField(
+                  "parking",
+                  value === null || value === "any" ? "" : value
+                )
+              }
+            >
+              <SelectTrigger id="parking" className="w-full rounded-xl">
+                <SelectValue placeholder="Select preference" />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem value="any">No preference</SelectItem>
+                <SelectItem value="true">Parking required</SelectItem>
+                <SelectItem value="false">Parking not required</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tenant gender */}
+      <Card className="rounded-xl">
+        <CardHeader>
+          <CardTitle>Your gender</CardTitle>
+          <CardDescription>
+            This helps us check whether you are eligible for properties with
+            gender restrictions. It is not a roommate gender preference.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <div className="space-y-2">
+            <label htmlFor="genderPreferences" className="text-sm font-medium">
+              Gender
+            </label>
+
+            <Select
+              value={form.genderPreferences || "unspecified"}
+              onValueChange={(value) =>
+                updateField(
+                  "genderPreferences",
+                  value === null || value === "any" ? "" : value
+                )
+              }
+            >
+              <SelectTrigger
+                id="genderPreferences"
+                className="w-full rounded-xl sm:max-w-md"
+              >
+                <SelectValue placeholder="Select your gender" />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem value="unspecified">
+                  Prefer not to specify
+                </SelectItem>
+
+                {GENDER_TYPES.filter((gender) => gender !== "Mixed").map(
+                  (gender) => (
+                    <SelectItem key={gender} value={gender}>
+                      {gender.replaceAll("_", " ")}
+                    </SelectItem>
+                  )
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Actions */}
+      <div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-between">
+        {preference && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleDelete}
             disabled={isSaving}
-            className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:ml-auto"
+            className="w-full rounded-xl border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto"
           >
-            {isSaving ? "Saving..." : "Save preferences"}
-          </button>
-        </div>
-      </form>
-    </main>
+            Delete preferences
+          </Button>
+        )}
+
+        <Button
+          type="submit"
+          disabled={isSaving}
+          className="w-full rounded-xl sm:ml-auto sm:w-auto"
+        >
+          {isSaving ? "Saving..." : "Save preferences"}
+        </Button>
+      </div>
+    </form>
   )
 }

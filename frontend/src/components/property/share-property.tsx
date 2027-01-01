@@ -1,5 +1,4 @@
 import { Copy, Link, Share2 } from "lucide-react"
-
 import { BsWhatsapp, BsTelegram, BsFacebook } from "react-icons/bs"
 
 import {
@@ -28,23 +27,43 @@ export function ShareProperty({
   propertyAddress,
   monthlyRent,
 }: SharePropertyProps) {
-  const propertyUrl = `${window.location.origin}/properties/${propertyId}`
+  const backendUrl = (
+    import.meta.env.VITE_API_URL || "http://localhost:5000"
+  ).replace(/\/$/, "")
 
-  const shareMessage = `Check out ${propertyTitle} on StayIn!\n\n📍 ${propertyAddress}\n💰 R${monthlyRent.toLocaleString("en-ZA")} per month.\n\nView property: ${propertyUrl}`
+  const propertyUrl = `${backendUrl}/share/properties/${propertyId}`
+
+  const shareMessage = `Check out ${propertyTitle} on StayIN!
+
+  ${propertyAddress}
+  R${monthlyRent.toLocaleString("en-ZA")} per month.`
+
+  const openShareWindow = (url: string) => {
+    window.open(url, "_blank", "noopener,noreferrer")
+  }
 
   const handleWhatsAppShare = () => {
-    const url = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`
-    window.open(url, "_blank", "noopener,noreferrer")
+    const url = `https://wa.me/?text=${encodeURIComponent(
+      `${shareMessage}\n\nView property: ${propertyUrl}`
+    )}`
+
+    openShareWindow(url)
   }
 
   const handleFacebookShare = () => {
-    const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(propertyUrl)}`
-    window.open(url, "_blank", "noopener,noreferrer")
+    const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+      propertyUrl
+    )}`
+
+    openShareWindow(url)
   }
 
   const handleTelegramShare = () => {
-    const url = `https://t.me/share/url?url=${encodeURIComponent(propertyUrl)}&text=${encodeURIComponent(shareMessage)}`
-    window.open(url, "_blank", "noopener,noreferrer")
+    const url = `https://t.me/share/url?url=${encodeURIComponent(
+      propertyUrl
+    )}&text=${encodeURIComponent(shareMessage)}`
+
+    openShareWindow(url)
   }
 
   const handleCopyLink = async () => {
@@ -84,44 +103,41 @@ export function ShareProperty({
             Share
           </Button>
         }
-      ></DropdownMenuTrigger>
+      />
 
       <DropdownMenuContent align="end" className="w-56">
-        {/* Keep your existing DropdownMenuGroups here */}
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Share this property</DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Share this property</DropdownMenuLabel>
 
-            <DropdownMenuItem onClick={handleWhatsAppShare}>
-              <BsWhatsapp className="mr-2 text-green-600" />
-              WhatsApp
-            </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleWhatsAppShare}>
+            <BsWhatsapp className="mr-2 text-green-600" />
+            WhatsApp
+          </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={handleFacebookShare}>
-              <BsFacebook className="mr-2 text-blue-600" />
-              Facebook
-            </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleFacebookShare}>
+            <BsFacebook className="mr-2 text-blue-600" />
+            Facebook
+          </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={handleTelegramShare}>
-              <BsTelegram className="mr-2 text-sky-500" />
-              Telegram
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
+          <DropdownMenuItem onClick={handleTelegramShare}>
+            <BsTelegram className="mr-2 text-sky-500" />
+            Telegram
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
 
-          <DropdownMenuSeparator />
+        <DropdownMenuSeparator />
 
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={handleCopyLink}>
-              <Copy className="mr-2" />
-              Copy link
-            </DropdownMenuItem>
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={handleCopyLink}>
+            <Copy className="mr-2 h-4 w-4" />
+            Copy link
+          </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={handleNativeShare}>
-              <Link className="mr-2" />
-              More sharing options
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
+          <DropdownMenuItem onClick={handleNativeShare}>
+            <Link className="mr-2 h-4 w-4" />
+            More sharing options
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

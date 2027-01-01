@@ -88,19 +88,27 @@ model Image {
 }
 
 model User {
-  id                Int                @id @default(autoincrement())
-  username          String
-  email             String             @unique
-  password          String
-  role              Role               @default(TENANT)
+  id                           Int                @id @default(autoincrement())
+  username                     String
+  email                        String             @unique
+  password                     String
+  role                         Role               @default(TENANT)
   //Comment  Comment[]
-  Properties        Property[]
-  savedProperties   SavedProperty[]
-  number            String?
-  emailVerified     Boolean            @default(false)
-  emailVerification EmailVerification?
-  notifications     Notification[]
-  searchPreference  SearchPreference?
+  Properties                   Property[]
+  savedProperties              SavedProperty[]
+  number                       String?
+  emailVerified                Boolean            @default(false)
+  emailNotificationsEnabled    Boolean            @default(false)
+  whatsappNotificationsEnabled Boolean            @default(false)
+  emailVerification            EmailVerification?
+  notifications                Notification[]
+  searchPreference             SearchPreference?
+  roommateProfile              RoommateProfile?
+  sentRoommateInterests        RoommateInterest[] @relation("RoommateInterestSender")
+  receivedRoommateInterests    RoommateInterest[] @relation("RoommateInterestReceiver")
+
+  roommateMatchesAsUserOne RoommateMatch[] @relation("RoommateMatchUserOne")
+  roommateMatchesAsUserTwo RoommateMatch[] @relation("RoommateMatchUserTwo")
 }
 
 model Notification {
@@ -116,12 +124,43 @@ model Notification {
   userId Int
   user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  deliveries NotificationDelivery[]
+
   @@index([userId, readAt])
   @@index([userId, createdAt])
 }
 
+model NotificationDelivery {
+  id        Int                 @id @default(autoincrement())
+  channel   NotificationChannel
+  status    DeliveryStatus      @default(PENDING)
+  attempts  Int                 @default(0)
+  lastError String?
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  notificationId Int
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([status, createdAt])
+}
+
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 enum NotificationType {
   PROPERTY_MATCH
+  ROOMMATE_INTEREST
   ROOMMATE_MATCH
   VERIFICATION_UPDATE
   SYSTEM
@@ -214,4 +253,110 @@ model SavedProperty {
 
   @@unique([userId, propertyId])
   @@index([userId])
+}
+
+model RoommateInterest {
+  id Int @id @default(autoincrement())
+
+  status RoommateInterestStatus @default(PENDING)
+
+  message String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  senderId   Int
+  receiverId Int
+
+  sender   User @relation("RoommateInterestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("RoommateInterestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+  @@index([senderId, status])
+}
+
+model RoommateMatch {
+  id Int @id @default(autoincrement())
+
+  userOneId Int
+  userTwoId Int
+
+  createdAt DateTime @default(now())
+
+  userOne User @relation("RoommateMatchUserOne", fields: [userOneId], references: [id], onDelete: Cascade)
+  userTwo User @relation("RoommateMatchUserTwo", fields: [userTwoId], references: [id], onDelete: Cascade)
+
+  @@unique([userOneId, userTwoId])
+  @@index([userOneId])
+  @@index([userTwoId])
+}
+
+enum CleanlinessPreference {
+  VERY_TIDY
+  MODERATELY_TIDY
+  RELAXED
+  FLEXIBLE
+}
+
+enum SleepSchedule {
+  EARLY_BIRD
+  NIGHT_OWL
+  FLEXIBLE
+}
+
+enum SocialPreference {
+  QUIET
+  MODERATELY_SOCIAL
+  VERY_SOCIAL
+  FLEXIBLE
+}
+
+enum GuestPreference {
+  RARELY
+  SOMETIMES
+  FREQUENTLY
+  FLEXIBLE
+}
+
+enum RoommateInterestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+enum RoommateSearchStatus {
+  LOOKING
+  FOUND_ROOMMATE
+  NOT_LOOKING
+}
+
+model RoommateProfile {
+  id Int @id @default(autoincrement())
+
+  bio String?
+
+  province String
+  town     String
+
+  budgetMin Decimal @db.Decimal(10, 2)
+  budgetMax Decimal @db.Decimal(10, 2)
+
+  preferredPropertyTypes PropertyType[]
+
+  cleanliness      CleanlinessPreference
+  sleepSchedule    SleepSchedule
+  socialPreference SocialPreference
+  guestPreference  GuestPreference
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  searchStatus RoommateSearchStatus @default(LOOKING)
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([province, town])
+  
 }

@@ -1,17 +1,11 @@
-"use client"
-
 import { Collapsible } from "@/components/ui/collapsible"
-import { LogOutIcon } from "lucide-react"
-import { toast } from "react-hot-toast"
-import { api } from "../../lib/axios_instance"
 import {
   SidebarGroup,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { useAuthStore } from "@/store/useAuthStore"
-import { Link, useNavigate } from "react-router"
+import { Link } from "react-router"
 
 export function NavMain({
   items,
@@ -27,23 +21,6 @@ export function NavMain({
     }[]
   }[]
 }) {
-  const { logOut } = useAuthStore()
-  const navigate = useNavigate()
-
-  const logOutUser = async () => {
-    try {
-      await api.post("auth/sign-out")
-
-      logOut()
-
-      toast.success("Successfully logged out!")
-      navigate("/sign-in", { replace: true })
-    } catch (error) {
-      console.error("Error logging out:", error)
-      toast.error("Failed to log out!")
-    }
-  }
-
   return (
     <SidebarGroup>
       <SidebarMenu>
@@ -58,13 +35,6 @@ export function NavMain({
             </SidebarMenuButton>
           </Collapsible>
         ))}
-
-        <SidebarMenuItem>
-          <SidebarMenuButton onClick={logOutUser} tooltip="Log out">
-            <LogOutIcon />
-            <span>Log out</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
       </SidebarMenu>
     </SidebarGroup>
   )

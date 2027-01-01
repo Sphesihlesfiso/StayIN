@@ -23,13 +23,15 @@ interface SearchPreferenceState {
 }
 
 export const useSearchPreferenceStore = create<SearchPreferenceState>(
-  (set) => ({
+  (set, get) => ({
     preference: null,
     isLoading: false,
     isSaving: false,
     hasFetched: false,
 
     fetchPreference: async () => {
+      if (get().hasFetched || get().isLoading) return
+
       try {
         set({ isLoading: true })
 

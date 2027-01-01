@@ -29,6 +29,10 @@ import SavedProperties from "@/pages/Property/SavedProperties"
 import toast from "react-hot-toast"
 import SearchPreferences from "@/pages/Tenant/SearchPreferences"
 import Notifications from "@/pages/Notifications/Notifications"
+import NotificationSettings from "@/pages/Settings/NotificationSettings"
+import RoommateProfilePage from "@/pages/Tenant/RoommateProfile"
+import DiscoverRoommatesPage from "./pages/Tenant/DiscoverRoommates"
+import RoommateInterestsPage from "@/pages/Tenant/RoommateInterests"
 type ProtectedRouteProps = {
   children: React.ReactNode
   allowedRoles?: ("LANDLORD" | "TENANT")[]
@@ -122,10 +126,34 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/tenant/roommate-profile"
+          element={
+            <ProtectedRoute allowedRoles={["TENANT"]}>
+              <RoommateProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tenant/discover-roommates"
+          element={
+            <ProtectedRoute allowedRoles={["TENANT"]}>
+              <DiscoverRoommatesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/notifications"
           element={
             <ProtectedRoute>
               <Notifications />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings/notifications"
+          element={
+            <ProtectedRoute>
+              <NotificationSettings />
             </ProtectedRoute>
           }
         />
@@ -169,6 +197,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <SavedProperties />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tenant/roommate-interests"
+          element={
+            <ProtectedRoute allowedRoles={["TENANT"]}>
+              <RoommateInterestsPage />
             </ProtectedRoute>
           }
         />

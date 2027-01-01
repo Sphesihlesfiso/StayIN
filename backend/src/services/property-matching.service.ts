@@ -6,7 +6,8 @@ import {
 } from "@prisma/client";
 
 import prisma from "../config/db";
-import { createNotification } from "./notification.service";
+import { createNotificationWithStatus } from "./notification.service";
+import { deliverPropertyMatchNotifications } from "./notification-delivery.service";
 
 const MATCH_THRESHOLD = 70;
 
@@ -16,6 +17,11 @@ type SearchPreferenceWithUser = Prisma.SearchPreferenceGetPayload<{
       select: {
         id: true;
         role: true;
+        email: true;
+        username: true;
+        number: true;
+        emailNotificationsEnabled: true;
+        whatsappNotificationsEnabled: true;
       };
     };
   };
@@ -42,20 +48,16 @@ const WEIGHTS = {
   parking: 10,
 };
 
-const normalise = (value: string) =>
-  value.trim().toLowerCase();
+const normalise = (value: string) => value.trim().toLowerCase();
 
 const isGenderEligible = (
   tenantGender: GenderRestriction | null,
   propertyGender: GenderRestriction,
 ): boolean => {
-  // Mixed accommodation accepts all tenant genders.
   if (propertyGender === GenderRestriction.Mixed) {
     return true;
   }
 
-  // Do not recommend gender-restricted accommodation
-  // when the tenant's gender has not been specified.
   if (!tenantGender) {
     return false;
   }
@@ -70,10 +72,7 @@ const calculateMatchScore = (
   let earnedPoints = 0;
   let availablePoints = 0;
 
-  const addCriterion = (
-    weight: number,
-    matches: boolean,
-  ) => {
+  const addCriterion = (weight: number, matches: boolean) => {
     availablePoints += weight;
 
     if (matches) {
@@ -84,23 +83,18 @@ const calculateMatchScore = (
   if (preference.province) {
     addCriterion(
       WEIGHTS.province,
-      normalise(preference.province) ===
-        normalise(property.province),
+      normalise(preference.province) === normalise(property.province),
     );
   }
 
   if (preference.town) {
     addCriterion(
       WEIGHTS.town,
-      normalise(preference.town) ===
-        normalise(property.town),
+      normalise(preference.town) === normalise(property.town),
     );
   }
 
-  if (
-    preference.minPrice !== null ||
-    preference.maxPrice !== null
-  ) {
+  if (preference.minPrice !== null || preference.maxPrice !== null) {
     const rent = Number(property.monthlyRent);
 
     const meetsMinimum =
@@ -111,26 +105,20 @@ const calculateMatchScore = (
       preference.maxPrice === null ||
       rent <= Number(preference.maxPrice);
 
-    addCriterion(
-      WEIGHTS.budget,
-      meetsMinimum && meetsMaximum,
-    );
+    addCriterion(WEIGHTS.budget, meetsMinimum && meetsMaximum);
   }
 
   if (preference.propertyTypes.length > 0) {
     addCriterion(
       WEIGHTS.propertyType,
-      preference.propertyTypes.includes(
-        property.propertyType 
-      ),
+      preference.propertyTypes.includes(property.propertyType),
     );
   }
 
   if (preference.nsfasAccredited !== null) {
     addCriterion(
       WEIGHTS.nsfasAccredited,
-      preference.nsfasAccredited ===
-        property.nsfasAccredited,
+      preference.nsfasAccredited === property.nsfasAccredited,
     );
   }
 
@@ -145,29 +133,33 @@ const calculateMatchScore = (
     return 0;
   }
 
-  return Math.round(
-    (earnedPoints / availablePoints) * 100,
-  );
+  return Math.round((earnedPoints / availablePoints) * 100);
 };
 
 export const notifyMatchingTenants = async (
   property: PropertyForMatching,
 ): Promise<void> => {
-  const preferences = await prisma.searchPreference.findMany({
-    where: {
-      user: {
-        role: "TENANT",
-      },
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          role: true,
+  const preferences: SearchPreferenceWithUser[] =
+    await prisma.searchPreference.findMany({
+      where: {
+        user: {
+          role: "TENANT",
         },
       },
-    },
-  });
+      include: {
+        user: {
+          select: {
+            id: true,
+            role: true,
+            email: true,
+            username: true,
+            number: true,
+            emailNotificationsEnabled: true,
+            whatsappNotificationsEnabled: true,
+          },
+        },
+      },
+    });
 
   for (const preference of preferences) {
     try {
@@ -180,19 +172,16 @@ export const notifyMatchingTenants = async (
         continue;
       }
 
-      const matchScore = calculateMatchScore(
-        preference,
-        property,
-      );
+      const matchScore = calculateMatchScore(preference, property);
 
       if (matchScore < MATCH_THRESHOLD) {
         continue;
       }
 
-      await createNotification({
+      const { notification } = await createNotificationWithStatus({
         userId: preference.userId,
-        title: "New accommodation match",
-        message: `"${property.title}" matches ${matchScore}% of your accommodation preferences.`,
+        title: "New property match",
+        message: `A property matching your preferences is available: ${property.title}`,
         type: NotificationType.PROPERTY_MATCH,
         dedupeKey: `property:${property.id}:user:${preference.userId}`,
         data: {
@@ -200,9 +189,28 @@ export const notifyMatchingTenants = async (
           matchScore,
         },
       });
+
+      // Run delivery processing even if the notification already exists.
+      // This allows missing or failed delivery records to be recovered.
+      await deliverPropertyMatchNotifications(
+        {
+          notificationId: notification.id,
+          email: preference.user.email,
+          phone: preference.user.number,
+          username: preference.user.username,
+          propertyId: property.id,
+          propertyTitle: property.title,
+          province: property.province,
+          town: property.town,
+          monthlyRent: property.monthlyRent.toString(),
+          matchScore,
+        },
+        {
+          emailEnabled: preference.user.emailNotificationsEnabled,
+          whatsappEnabled: preference.user.whatsappNotificationsEnabled,
+        },
+      );
     } catch (error) {
-      // One tenant's notification failure must not stop
-      // notifications for other tenants.
       console.error(
         `Failed to notify tenant ${preference.userId}:`,
         error,

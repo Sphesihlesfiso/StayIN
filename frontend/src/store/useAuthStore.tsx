@@ -6,7 +6,7 @@ import type {
   LoginUserInput,
 } from "../../../shared/schema/auth.schema"
 import axios from "axios"
-
+import { useSearchPreferenceStore } from "./useSearchPreferenceStore"
 export const useAuthStore = create<AuthState>((set) => ({
   authUser: null,
   isSigningUp: false,
@@ -36,7 +36,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ isLoggingIn: true })
 
       const res = await api.post("/auth/sign-in", loginData)
-
+      useSearchPreferenceStore.setState({
+        preference: null,
+        hasFetched: false,
+        isLoading: false,
+        isSaving: false,
+      })
       set({ authUser: res.data.data })
 
       return true
@@ -53,7 +58,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (error) {
       console.error("Logout request failed:", error)
     } finally {
+      // Clear authentication state.
       set({ authUser: null })
+
+      // Clear cached search preferences.
+      useSearchPreferenceStore.setState({
+        preference: null,
+        hasFetched: false,
+        isLoading: false,
+        isSaving: false,
+      })
     }
   },
   // updateUser: async (userData: updateUserInput) => {

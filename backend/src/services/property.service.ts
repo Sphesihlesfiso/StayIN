@@ -134,17 +134,21 @@ export const getAllbyId = async (id: number) => {
 export const getPropertyById = async (id: number) => {
   const property = await prisma.property.findUnique({
     where: { id },
-    include: {
-      images: true,
-      nearbyPlaces: true,
-      user: {
-        select: {
-          id: true,
-          username: true,
-          number: true,
+      include: {
+        images: {
+          orderBy: {
+            createdAt: "asc",
+          },
         },
-      },
-    },
+        nearbyPlaces: true,
+        user: {
+          select: {
+            id: true,
+            username: true,
+            number: true,
+          },
+        },
+  },
   });
 
   if (!property) {

@@ -9,6 +9,7 @@ import {
 import { asyncHandler } from "../utils/asyncHandler";
 import { successResponse } from "../utils/apiResponce";
 import { NotificationType } from "@prisma/client"
+import { notificationPreferenceSchema } from "@shared/schema/notification-preference.schema";
 const getAuthenticatedUserId = (req: Request): number => {
   const userId = req.user?.id;
 
@@ -50,7 +51,7 @@ export const fetchNotifications = asyncHandler(
       userId,
       page,
       limit,
-      type
+      type,
     );
 
     return res.status(200).json(

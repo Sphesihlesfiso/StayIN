@@ -1,4 +1,4 @@
-import { NotificationType, Prisma } from "@prisma/client";
+import { Notification, NotificationType, Prisma } from "@prisma/client";
 import prisma from "../config/db";
 import { AppError } from "../errors/errors";
 import { handlePrismaError } from "../utils/handlePrismaError";
@@ -14,42 +14,64 @@ interface CreateNotificationInput {
 
 // Create a notification for a specific user.
 // A dedupeKey prevents the same event from creating duplicates.
-export const createNotification = async ({
+export const createNotificationWithStatus = async ({
   userId,
   title,
   message,
   type = NotificationType.SYSTEM,
   data,
   dedupeKey,
-}: CreateNotificationInput) => {
-  try {
-    const notificationData = {
-      userId,
-      title,
-      message,
-      type,
-      ...(data !== undefined && { data }),
-      ...(dedupeKey !== undefined && { dedupeKey }),
-    };
+}: CreateNotificationInput): Promise<{
+  notification: Notification;
+  created: boolean;
+}> => {
+  const notificationData = {
+    userId,
+    title,
+    message,
+    type,
+    ...(data !== undefined && { data }),
+    ...(dedupeKey !== undefined && { dedupeKey }),
+  };
 
-    // Notifications without a dedupe key use normal creation.
-    if (!dedupeKey) {
-      return await prisma.notification.create({
-        data: notificationData,
-      });
+  try {
+    const notification = await prisma.notification.create({
+      data: notificationData,
+    });
+
+    return {
+      notification,
+      created: true,
+    };
+  } catch (error) {
+    const prismaError = error as { code?: string };
+
+    // Another request may have created this notification first.
+    if (dedupeKey && prismaError.code === "P2002") {
+      const existingNotification =
+        await prisma.notification.findUnique({
+          where: { dedupeKey },
+        });
+
+      if (existingNotification) {
+        return {
+          notification: existingNotification,
+          created: false,
+        };
+      }
     }
 
-    // Atomic upsert prevents duplicate notifications.
-    return await prisma.notification.upsert({
-      where: {
-        dedupeKey,
-      },
-      create: notificationData,
-      update: {},
-    });
-  } catch (error) {
     handlePrismaError(error);
+    throw error;
   }
+};
+
+export const createNotification = async (
+  input: CreateNotificationInput,
+): Promise<Notification> => {
+  const result = await createNotificationWithStatus(input);
+
+  return result.notification;
 };
 
 // Retrieve notifications belonging to one user.
