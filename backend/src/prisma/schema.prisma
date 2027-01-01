@@ -99,6 +99,32 @@ model User {
   number            String?
   emailVerified     Boolean            @default(false)
   emailVerification EmailVerification?
+  notifications     Notification[]
+  searchPreference  SearchPreference?
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  data      Json?
+  dedupeKey String?          @unique
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+enum NotificationType {
+  PROPERTY_MATCH
+  ROOMMATE_MATCH
+  VERIFICATION_UPDATE
+  SYSTEM
 }
 
 enum GenderRestriction {
@@ -153,6 +179,26 @@ model EmailVerification {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SearchPreference {
+  id                Int                @id @default(autoincrement())
+  province          String?
+  town              String?
+  minPrice          Decimal?           @db.Decimal(10, 2)
+  maxPrice          Decimal?           @db.Decimal(10, 2)
+  nsfasAccredited   Boolean?
+  parking           Boolean?
+  propertyTypes     PropertyType[]
+  genderPreferences GenderRestriction?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([province, town])
 }
 
 model SavedProperty {

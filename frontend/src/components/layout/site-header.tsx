@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
 import { ModeToggle } from "@/components/mode-toggle"
 import SearchFilter, { type PropertyFilters } from "@/components/search-filter"
-
+import { NotificationBell } from "@/components/notifications/notification-bell"
 import { MenuIcon } from "lucide-react"
 import { useAuthStore } from "../../store/useAuthStore"
 import { useNavigate, useSearchParams } from "react-router"
@@ -63,6 +63,8 @@ export function SiteHeader() {
           </div>
 
           <ModeToggle />
+
+          {authUser && <NotificationBell />}
 
           {!authUser ? (
             <div className="flex items-center gap-2">

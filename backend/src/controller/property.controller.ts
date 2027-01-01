@@ -8,7 +8,7 @@ import {
   updateProperty,
   getAllbyId,
 } from "../services/property.service";
-
+import { notifyMatchingTenants } from "../services/property-matching.service";
 import { asyncHandler } from "../utils/asyncHandler";
 import {
   successResponse,
@@ -143,9 +143,10 @@ export const uploadProperty = asyncHandler(
     if (!userId) {
       throw new AppError("Authentication required.", 401);
     }
+
     if (!parsed.success) {
       return res.status(400).json(
-        validationError(parsed.error.issues)
+        validationError(parsed.error.issues),
       );
     }
 
@@ -177,7 +178,8 @@ export const uploadProperty = asyncHandler(
       imageCaptions.length !== files.length ||
       !imageCaptions.every(
         (caption) =>
-          typeof caption === "string" && caption.trim().length > 0
+          typeof caption === "string" &&
+          caption.trim().length > 0,
       )
     ) {
       return res.status(400).json({
@@ -186,8 +188,7 @@ export const uploadProperty = asyncHandler(
       });
     }
 
-  
-   // 6. Upload images to Cloudinary
+    // 6. Upload images to Cloudinary
     const uploadedImages = await Promise.all(
       files.map((file) => uploadImage(file.buffer)),
     );
@@ -199,16 +200,44 @@ export const uploadProperty = asyncHandler(
       caption: imageCaptions[index].trim(),
     }));
 
-    // 8. Save property and associated images
     try {
+      // 8. Save property and associated images
+     
       const newProperty = await addProperty(
-        parsed.data,
-        userId,
-        imageData,
-      );
+      parsed.data,
+      userId,
+      imageData,
+    );
 
+    if (!newProperty) {
+      throw new AppError("Property creation failed.", 500);
+    }
+      // 9. Find matching tenants and create notifications
+      try {
+        await notifyMatchingTenants({
+          id: newProperty.id,
+          title: newProperty.title,
+          province: newProperty.province,
+          town: newProperty.town,
+          monthlyRent: newProperty.monthlyRent,
+          nsfasAccredited: newProperty.nsfasAccredited,
+          parking: newProperty.parking,
+          propertyType: newProperty.propertyType,
+          genderPreferences: newProperty.genderPreferences,
+        });
+      } catch (error) {
+        console.error(
+          "Property matching failed:",
+          error,
+        );
+      }
+
+      // 10. Return successful response
       return res.status(201).json(
-        successResponse(newProperty, "Property created successfully."),
+        successResponse(
+          newProperty,
+          "Property created successfully.",
+        ),
       );
     } catch (error) {
       // Remove uploaded images if database creation fails.
@@ -220,7 +249,7 @@ export const uploadProperty = asyncHandler(
 
       throw error;
     }
-  }
+  },
 );
 
 export const deleteProperty = asyncHandler(

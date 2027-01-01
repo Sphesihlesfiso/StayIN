@@ -27,6 +27,8 @@ import ServerErrorPage from "@/pages/Errors/server-error-page"
 import ErrorBoundary from "@/components/errors/error-boundary"
 import SavedProperties from "@/pages/Property/SavedProperties"
 import toast from "react-hot-toast"
+import SearchPreferences from "@/pages/Tenant/SearchPreferences"
+import Notifications from "@/pages/Notifications/Notifications"
 type ProtectedRouteProps = {
   children: React.ReactNode
   allowedRoles?: ("LANDLORD" | "TENANT")[]
@@ -116,6 +118,22 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <EditProperty />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute>
+              <Notifications />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tenant/search-preferences"
+          element={
+            <ProtectedRoute allowedRoles={["TENANT"]}>
+              <SearchPreferences />
             </ProtectedRoute>
           }
         />

@@ -1,13 +1,19 @@
 import * as React from "react"
+import type { ReactNode } from "react"
+
+import {
+  ListCheck,
+  Upload,
+  Settings,
+  SlidersHorizontal,
+  Home,
+} from "lucide-react"
 
 import { NavMain } from "@/components/layout/nav-main"
-
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar"
-
-import { ListCheck, Upload, Settings, HelpCircle } from "lucide-react"
-import type { ReactNode } from "react"
 import { useAuthStore } from "@/store/useAuthStore"
-export type Role = "LANDLORD" | "TENANT" | "ADMIN" // swap in your actual role union or enum
+
+export type Role = "LANDLORD" | "TENANT" | "ADMIN"
 
 export type NavItem = {
   title: string
@@ -17,14 +23,27 @@ export type NavItem = {
   badge?: string | number
   disabled?: boolean
 }
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { authUser } = useAuthStore()
 
   const navItems: NavItem[] = [
     {
+      title: "Home",
+      url: "/",
+      icon: <Home />,
+      roles: ["LANDLORD", "TENANT"],
+    },
+    {
       title: "Manage Properties",
-      url: `/manage/properties`,
+      url: "/manage/properties",
       icon: <ListCheck />,
+      roles: ["LANDLORD"],
+    },
+    {
+      title: "Upload Property",
+      url: `/landlord/${authUser?.id}/properties/create`,
+      icon: <Upload />,
       roles: ["LANDLORD"],
     },
     {
@@ -34,27 +53,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       roles: ["TENANT"],
     },
     {
+      title: "Search Preferences",
+      url: "/tenant/search-preferences",
+      icon: <SlidersHorizontal />,
+      roles: ["TENANT"],
+    },
+    {
       title: "Profile Settings",
       url: "/profile",
       icon: <Settings />,
       roles: ["LANDLORD", "TENANT"],
     },
-    {
-      title: "Upload Property",
-      url: `/landlord/${authUser?.id}/properties/create`,
-      icon: <Upload />,
-      roles: ["LANDLORD"],
-    },
-    {
-      title: "Help",
-      url: "/help",
-      icon: <HelpCircle />,
-      roles: ["LANDLORD", "TENANT"],
-    },
   ]
 
   const navItemsFiltered = navItems.filter((item) =>
-    item.roles.includes(authUser?.role as "LANDLORD" | "TENANT")
+    item.roles.includes(authUser?.role as Role)
   )
 
   return (
